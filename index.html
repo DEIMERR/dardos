@@ -1021,7 +1021,7 @@ dialog .jugadores{list-style:none;margin:var(--ds-espacio-3) 0 0;padding:0} dial
 .visor .toca{cursor:pointer} .toca circle{fill:color-mix(in oklch,var(--diana-negro) 75%,transparent);stroke:var(--luz);stroke-width:4} .toca text{fill:var(--luz);font:600 30px var(--ds-fuente);text-anchor:middle;dominant-baseline:central} .toca[aria-checked=true] circle{fill:var(--foco)} .toca[aria-checked=true] text{fill:var(--diana-negro)} .toca:focus-visible{outline:none} .toca:focus-visible circle{stroke-width:9}
 .visor__arriba{order:1;display:flex;align-items:center;gap:var(--ds-espacio-2);padding:calc(var(--ds-espacio-2) + env(safe-area-inset-top)) var(--ds-espacio-3) var(--ds-espacio-2)} .visor__arriba .ds-boton{color:var(--luz);flex:none}
 .tiran{display:flex;gap:var(--ds-espacio-2);overflow-x:auto;scrollbar-width:none} .tiran button{display:flex;align-items:center;gap:var(--ds-espacio-2);min-height:52px;padding:0 var(--ds-espacio-4) 0 var(--ds-espacio-1);border:0;border-radius:var(--md-sys-shape-corner-full);background:var(--hueco);color:var(--luz);font:var(--md-sys-typescale-title-medium);white-space:nowrap;cursor:pointer} .tiran button[aria-checked=true]{background:var(--diana-crema);color:var(--diana-negro)}
-.visor__imagen :is(video,canvas){filter:brightness(var(--claro,1))} .visor__abajo{order:3;display:grid;gap:var(--ds-espacio-2);justify-items:center;text-align:center;padding:var(--ds-espacio-3) var(--ds-espacio-4) calc(var(--ds-espacio-4) + env(safe-area-inset-bottom))} .visor__abajo p{margin:0;min-height:28px;font:var(--md-sys-typescale-title-large)} .visor__abajo small{font:var(--md-sys-typescale-body-small);color:var(--diana-tenue)}
+.guia{stroke:var(--luz);stroke-width:4} .punta{fill:var(--luz)} .visor__imagen :is(video,canvas){filter:brightness(var(--claro,1))} .visor__abajo{order:3;display:grid;gap:var(--ds-espacio-2);justify-items:center;text-align:center;padding:var(--ds-espacio-3) var(--ds-espacio-4) calc(var(--ds-espacio-4) + env(safe-area-inset-bottom))} .visor__abajo p{margin:0;min-height:28px;font:var(--md-sys-typescale-title-large)} .visor__abajo small{font:var(--md-sys-typescale-body-small);color:var(--diana-tenue)}
 .visor progress{width:min(320px,100%);height:8px;border:0;border-radius:4px;overflow:hidden;background:var(--diana-negro);accent-color:var(--foco)} .visor progress[hidden]{display:none} .visor progress::-webkit-progress-bar{background:var(--diana-negro)} .visor progress::-webkit-progress-value{background:var(--foco);transition:width .2s}
 .visor__botones{display:flex;flex-wrap:wrap;gap:var(--ds-espacio-2);justify-content:center;width:100%} .visor__botones .ds-boton{flex:1 1 140px;max-width:320px}
 .elige .plegable{margin-top:var(--ds-espacio-2)} .elige .plegable summary{background:var(--banda)} .plegable fieldset{border:0;margin:var(--ds-espacio-3) 0 0;padding:0} .plegable legend{padding:0;font:var(--md-sys-typescale-title-small)} .elige .ds-segmentado label{flex:1;min-height:48px} .vict{display:inline-flex;gap:4px;margin-left:var(--ds-espacio-1);vertical-align:middle} .vict i{width:8px;height:8px;border-radius:50%;background:var(--directo)} .quien .vict{margin-left:0} .quien .vict i{width:12px;height:12px;background:var(--diana-verde)} #app .sonido{background:none} .nombre small,.plegable small{display:block;font:var(--md-sys-typescale-body-small)} .ventaja{margin-top:var(--ds-espacio-4)} .plegable small{margin-top:var(--ds-espacio-1);color:var(--diana-tenue)} .plegable summary{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 var(--ds-espacio-3);border-radius:var(--ds-c-boton-radio);background:var(--pista);font:var(--md-sys-typescale-title-small);cursor:pointer;list-style:none} .plegable summary::-webkit-details-marker{display:none} .plegable summary:focus-visible{outline:3px solid var(--foco)} .plegable summary small{margin:0} .plegable[open] summary .ds-icono{rotate:180deg} dialog.ds-dialogo:focus{outline:none} .plegable .ds-segmentado{display:flex;margin-top:var(--ds-espacio-2)} .plegable label{flex:1} .serie{margin:var(--ds-espacio-2) 0 0;padding:var(--ds-espacio-1) var(--ds-espacio-4);border-radius:var(--ds-c-boton-radio);background:var(--fondo)} .barra--juego h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -1827,19 +1827,22 @@ function prepara({width:w,data:d}){const k=w/L,t=new Float32Array(3*L*w),o=new F
 /* picos del mapa, en unidades de tablero (radio del doble = 1) y con lo segura que está */
 function picos(m,u=.12){const o=[];for(let y=0;y<M;y++)for(let x=0;x<M;x++){const v=m[y*M+x];if(!(v>u))continue;let alto=true;for(let b=Math.max(0,y-4);alto&&b<=Math.min(M-1,y+4);b++)for(let a=Math.max(0,x-4);a<=Math.min(M-1,x+4);a++)if(m[b*M+a]>v){alto=false;break}if(!alto)continue;
   let s=0,X=0,Y=0;for(let b=Math.max(0,y-2);b<=Math.min(M-1,y+2);b++)for(let a=Math.max(0,x-2);a<=Math.min(M-1,x+2);a++){const q=m[b*M+a];s+=q;X+=a*q;Y+=b*q}o.push({x:((X/s+.5)*2-L/2)/R,y:((Y/s+.5)*2-L/2)/R,c:v})}return o.sort((a,b)=>b.c-a.c)}
-/* junta varias tomas: la misma punta sale casi en el mismo sitio (hasta 8,5 mm, por el pulso). Cuentan las mejores tomas, la mitad: en las otras pudo salir movida o tapada */
-function junta(tomas,u=.3){const G=[],med=a=>{const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]},mitad=Math.ceil(tomas.length/2);tomas.forEach((l,f)=>{for(const p of l){let g=null,m=.05;for(const h of G){const e=Math.hypot(h[0].x-p.x,h[0].y-p.y);if(e<m&&!h.some(o=>o.f===f)){m=e;g=h}}const o={...p,f};g?g.push(o):G.push([o])}});
-  return G.map(g=>({x:med(g.map(o=>o.x)),y:med(g.map(o=>o.y)),c:g.map(o=>o.c).sort((a,b)=>b-a).slice(0,mitad).reduce((s,c)=>s+c,0)/mitad})).filter(p=>p.c>u).sort((a,b)=>b.c-a.c)}
+/* junta varias tomas en una lista de dardos. Primero, lo que sale casi en el mismo sitio (8,5 mm). Después, las copias: si la punta no se ve bien, cada toma la pone más arriba o más abajo del mismo dardo (hasta 3 cm); se queda la más segura. No se juntan dos que alguna toma vio claras a la vez: esos sí son dos dardos */
+function junta(tomas){const G=[],med=a=>{const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]},lejos=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),mitad=Math.ceil(tomas.length/2);
+  tomas.forEach((l,f)=>{for(const p of l){let g=null,m=.05;for(const h of G){const e=lejos(h[0],p);if(e<m&&!h.some(o=>o.f===f)){m=e;g=h}}const o={...p,f};g?g.push(o):G.push([o])}});
+  const o=[];for(const p of G.map(l=>({l,x:med(l.map(q=>q.x)),y:med(l.map(q=>q.y)),w:l.reduce((s,q)=>s+q.c,0)})).sort((a,b)=>b.w-a.w)){let d=null,m=.17;for(const h of o){const e=lejos(h,p);if(e<m&&p.l.every(a=>{const b=h.l.find(b=>b.f===a.f);return!b||a.c<b.c*.7})){m=e;d=h}}
+    if(!d){o.push(p);continue}d.l.push(...p.l.filter(a=>!d.l.some(b=>b.f===a.f)));if(!d.otra&&p.w>d.w*.35)d.otra={x:p.x,y:p.y}}
+  /* cuentan las mejores tomas, la mitad: en las otras pudo salir movida o tapada */
+  return o.map(({l,x,y,otra})=>({x,y,otra,veces:l.filter(q=>q.c>.2).length,c:l.map(q=>q.c).sort((a,b)=>b-a).slice(0,mitad).reduce((s,c)=>s+c,0)/mitad})).sort((a,b)=>b.c-a.c)}
 /* hasta tres dardos: si falta alguno y hay una punta que casi no se ve, se da por floja para que la persona la revise */
-function lee(tomas,u=.3,f=.18){const l=junta(tomas,.1),si=l.filter(p=>p.c>u),no=l.filter(p=>p.c>f&&p.c<=u&&!si.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<.07));return[...si,...no.slice(0,Math.max(0,3-si.length)).map(p=>({...p,floja:true}))]}
+function lee(tomas,u=.3,f=.18){const l=junta(tomas).filter(p=>p.c>f).map(p=>({...p,floja:p.c<=u||(tomas.length>2&&p.veces<2)})),si=l.filter(p=>!p.floja);return[...si,...l.filter(p=>p.floja).slice(0,Math.max(0,3-si.length))]}
 return{prepara,picos,lee,L}}
 const Puntas=crearPuntas();
 /* Leer los dardos con la cámara, sin enviar nada: el celular endereza la diana (lector.js) y un modelo propio busca las
    puntas (puntas.js). Solo en la versión que se usa, no en la maqueta. */
 /* abarca el tablero entero, números incluidos: un dardo que falla también se ve */
-const LADO=1090,RAD=403,VISTA=320,HAY=.55,MINIMO=200,TOMAS=4,LUZ=.44;/* luz media de la diana en las fotos que se leen bien */
-/* corrección de exposición, en pasos de cámara: se recuerda de un turno a otro */
-let exposicion=0;
+const LADO=1090,RAD=403,VISTA=320,HAY=.55,MINIMO=200,TOMAS=3,LUZ=.44,OBTURA=100;/* luz media de la diana en las fotos que se leen bien; obturación en diezmilésimas de segundo: 1/100 */
+
 /* el motor y el modelo se bajan la primera vez que se abre la cámara y quedan guardados (sw.js). El archivo suelto los toma de la página publicada */
 const LECTURA={"v":"68bbea58b7","t":[["motor.mjs",76975],["motor.wasm",14848852],["puntas.onnx",3575982]]},BASE=location.protocol==="file:"?"https://deimerr.github.io/dardos/lectura/":"lectura/";
 let bajada=null,alBajar=()=>{};
@@ -1858,8 +1861,12 @@ const preparaLectura=()=>lista??=baja().then(a=>enHilo("modelo",a)).catch(e=>{li
 /* la lectura anterior guardaba una foto de la diana vacía; ya no hace falta */
 try{indexedDB.deleteDatabase("dardos")}catch{}
 const lienzo=(f,w,h,ancho)=>{const k=document.createElement("canvas");k.width=ancho;k.height=Math.round(h*ancho/w);const x=k.getContext("2d",{willReadFrequently:true});x.drawImage(f,0,0,k.width,k.height);return x.getImageData(0,0,k.width,k.height)};
-/* Puntas → dardos. Los de fuera del doble se quitan: ya cuentan como fallo. Se duda de lo que cae junto a un alambre y de lo que el modelo ve con poca seguridad */
-function aDardos(l){return l.map(({x,y,c,floja})=>{const z=Lector.zona(x,y),otras=Lector.vecinas(x,y,3).filter(o=>o.n!==z.n||o.m!==z.m).slice(0,2).map(({n,m,z})=>({n,m,z}));if(floja&&z.n)otras.splice(1,1,{n:0,m:1});return{n:z.n,m:z.m,z:z.z,x,y,duda:otras.length>0||c<.45,otras,floja}}).filter(d=>d.n||d.duda)}
+/* Puntas → dardos. Los de fuera del doble se quitan: ya cuentan como fallo. Se duda de lo que cae junto a un alambre, de lo que cada toma puso en un sitio y de lo que el modelo ve con poca seguridad */
+function aDardos(l){return l.map(({x,y,c,floja,otra})=>{const z=Lector.zona(x,y),otras=[...(otra?[Lector.zona(otra.x,otra.y)]:[]),...Lector.vecinas(x,y,3)].filter((o,i,l)=>(o.n!==z.n||o.m!==z.m)&&l.findIndex(q=>q.n===o.n&&q.m===o.m)===i).slice(0,2).map(({n,m,z})=>({n,m,z}));if(floja&&z.n)otras.splice(1,1,{n:0,m:1});return{n:z.n,m:z.m,z:z.z,x,y,c,duda:otras.length>0||c<.45,otras,floja}}).filter(d=>d.n||d.duda)}
+/* cada turno son tres: si salen más, los dudosos sobran. Solo se pregunta cuando hay cuatro o más bien claros (quedaron dardos de otro turno) */
+function deTres(l){const si=l.filter(d=>d.c>=.5&&!d.floja);return l.length<=3?l:si.length>3?si:[...l].sort((a,b)=>b.c-a.c).slice(0,3)}
+/* qué tan nítida salió la diana: cuánto cambia la luz de un punto al siguiente, sin que cuente si hay mucha o poca */
+function nitidez({data,width:w,height:h},M){let s=0,l=0;const r=.75;for(let a=-60;a<60;a++)for(let b=-60;b<60;b++){if(a*a+b*b>3600)continue;const[X,Y]=Lector.lleva(M,a/60*r,b/60*r),x=X|0,y=Y|0;if(x<1||y<1||x>w-3||y>h-3)continue;const k=(y*w+x)*4+1,v=data[k];s+=Math.abs(v-data[k+4])+Math.abs(v-data[k+w*4]);l+=v}return s/Math.max(l,1)}
 /* Los que ya estaban clavados de turnos anteriores no se cuentan otra vez */
 function soloNuevos(l,viejos){const ya=d=>viejos.some(v=>Math.hypot(v.x-d.x,v.y-d.y)<.035),quedan=l.filter(d=>!ya(d));return l.length>3||!quedan.length?quedan:l}
 const agranda=(M,k)=>M.map((v,i)=>i<6?v*k:v);
@@ -1868,13 +1875,15 @@ async function leeFoto(f,w,h){const NO={mal:"No encuentro la diana. Acércate y 
   if(b.parecido<HAY){b=await enHilo("lejos",lienzo(f,w,h,VISTA*2));if(!(b.parecido>=.7))return NO;b.H=agranda(b.H,.5);ancho=Math.min(w,3200)}
   if(Math.hypot(b.H[0],b.H[3])*w/VISTA<MINIMO)return{mal:"Estás muy lejos. Acércate unos pasos y repite la foto"};
   const r=await enHilo("dardos",lienzo(f,w,h,ancho),agranda(b.H,ancho/VISTA));return r.recta?r:NO}
+/* las marcas se apartan entre sí para poder tocarlas; una línea lleva a su punta */
+function separa(l){const o=l.map(d=>{const px=LADO/2+d.x*RAD,py=LADO/2+d.y*RAD;return{px,py,x:px,y:py}});for(let k=0;k<60;k++)for(let i=0;i<o.length;i++)for(let j=0;j<i;j++){const a=o[i],b=o[j];let x=a.x-b.x,y=a.y-b.y,e=Math.hypot(x,y);if(e>=100)continue;if(e<1){x=1;y=0;e=1}const m=(101-e)/2/e;a.x+=x*m;a.y+=y*m;b.x-=x*m;b.y-=y*m}for(const p of o){p.x=Math.min(LADO-48,Math.max(48,p.x));p.y=Math.min(LADO-48,Math.max(48,p.y))}return o}
 /* La cámara se abre como un círculo que crece desde su botón, y al cerrarse vuelve a él */
 function circulo(d,cierra){const b=[...document.querySelectorAll("[data-a=camara]")].find(x=>x.offsetWidth)?.getBoundingClientRect();if(!b||matchMedia("(prefers-reduced-motion:reduce)").matches)return null;
   const x=b.x+b.width/2,y=b.y+b.height/2,c=r=>({clipPath:`circle(${r}px at ${x}px ${y}px)`}),k=[c(b.height/2),c(Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)))];if(cierra)k.reverse();
   return d.animate(k,{duration:cierra?260:400,easing:"cubic-bezier(.3,0,.1,1)",fill:cierra?"forwards":"none"})}
 function abrirCamara(){
   if(listo()&&est.sel<0){siguiente();if(est.v!=="partida")return}
-  const p=est.par;let quien=p.i,flujo=null,vivo=true,H=null,ocupado=false,elegidos=[],leidos=[],tomas=[],perdida=0,ajustes=0;
+  const p=est.par;let quien=p.i,flujo=null,vivo=true,H=null,ocupado=false,elegidos=[],leidos=[],tomas=[],perdida=0;
   const d=document.createElement("dialog");d.className="visor";d.setAttribute("aria-label","Leer los dardos con la cámara");
   d.innerHTML=`<div class="visor__imagen"><video playsinline muted autoplay></video><canvas width="${LADO}" height="${LADO}" hidden></canvas><svg hidden></svg></div>
   <div class="visor__arriba"><button class="ds-boton ds-boton--icono" data-v="cerrar" aria-label="Cerrar la cámara"><i data-icono="close"></i></button><div class="tiran" role="radiogroup" aria-label="¿Quién ha tirado?">${p.j.map((j,i)=>j.fuera?"":`<button role="radio" aria-checked="${i===quien}" data-quien="${i}">${ava(j)}<span>${esc(j.n)}</span></button>`).join("")}</div></div>
@@ -1889,34 +1898,45 @@ function abrirCamara(){
   /* contorno del doble sobre la imagen en vivo */
   const contorno=()=>{if(!H){svg.toggleAttribute("hidden",true);return}const w=VISTA,h=VISTA*vid.videoHeight/vid.videoWidth;svg.toggleAttribute("hidden",false);svg.setAttribute("viewBox",`0 0 ${w} ${h}`);svg.setAttribute("preserveAspectRatio","xMidYMid slice");const pts=Array.from({length:60},(_,i)=>Lector.lleva(H,Math.cos(i*Math.PI/30),Math.sin(i*Math.PI/30)).map(v=>v.toFixed(1)).join(",")).join(" ");svg.innerHTML=`<polygon points="${pts}" class="contorno"/>`};
   const avance=v=>{bar.hidden=!v;bar.value=v};
-  function empieza(){ocupado=false;ajustes=0;perdida=0;leidos=[];elegidos=[];tomas=[];H=null;can.hidden=true;svg.toggleAttribute("hidden",true);avance(0);
+  function empieza(){ocupado=false;perdida=0;leidos=[];elegidos=[];tomas=[];H=null;can.hidden=true;svg.toggleAttribute("hidden",true);avance(0);
     if(flujo){di("Apunta a la diana entera",MANO);vid.hidden=false;vid.play().catch(()=>{});mira()}else sinCamara()}
-  const espera=ms=>new Promise(r=>setTimeout(r,ms));
-  /* con contraluz el celular mide el cielo y la diana sale negra: se mide la luz solo dentro de la diana (o en el centro, si aún no se encuentra) y se corrige la cámara. Si el navegador no deja (iPhone), al menos se aclara lo que se ve */
-  async function ajustaLuz({data,width:w,height:h},M){let s=0,n=0;for(let a=-9;a<10;a++)for(let b=-9;b<10;b++){if(a*a+b*b>81)continue;const[x,y]=M?Lector.lleva(M,a/9,b/9):[w/2+a/9*w*.3,h/2+b/9*w*.3],k=(Math.round(y)*w+Math.round(x))*4;if(x<0||y<0||x>=w-1||y>=h-1)continue;s+=(data[k]*.3+data[k+1]*.59+data[k+2]*.11)/255;n++}
-    const falta=2.2*Math.log2(LUZ/Math.max(s/n,.02)),pista=flujo.getVideoTracks()[0],c=pista.getCapabilities?.().exposureCompensation;
-    if(!(c?.max>c?.min)){d.style.setProperty("--claro",Math.min(2.2,Math.max(1,2**(falta/2.2))).toFixed(2));return false}
-    if(Math.abs(falta)<.6||ajustes>2)return false;const v=Math.min(c.max,Math.max(c.min,exposicion+falta*.8));if(Math.abs(v-exposicion)<(c.step||.1))return false;
-    ajustes++;try{await pista.applyConstraints({advanced:[{exposureCompensation:v}]});exposicion=v}catch{ajustes=9;return false}await espera(250);return true}
-  /* en vivo: en cuanto se ve la diana se toman cuatro imágenes seguidas (menos de un segundo) y se leen después, con el celular ya abajo */
-  async function mira(){try{while(vivo&&!ocupado){const w=vid.videoWidth,h=vid.videoHeight;if(!w){await espera(100);continue}
-      const chica=lienzo(vid,w,h,VISTA),r=await enHilo("busca",chica);if(!vivo||ocupado)return;const hay=r.parecido>HAY;H=hay?r.H:null;contorno();
-      if(!hay){if(++perdida>1){di("Apunta a la diana entera");await ajustaLuz(chica)}await espera(100);continue}
+  const espera=ms=>new Promise(r=>setTimeout(r,ms)),ajusta=c=>flujo.getVideoTracks()[0].applyConstraints({advanced:[c]}).catch(()=>{});
+  /* luz dentro de la diana (o en el centro, si aún no se encuentra) y cuántos pasos de cámara le faltan */
+  const falta=({data,width:w,height:h},M)=>{let s=0,n=0;for(let a=-9;a<10;a++)for(let b=-9;b<10;b++){if(a*a+b*b>81)continue;const[x,y]=M?Lector.lleva(M,a/9,b/9):[w/2+a/9*w*.3,h/2+b/9*w*.3];if(x<0||y<0||x>=w-1||y>=h-1)continue;const k=(Math.round(y)*w+Math.round(x))*4;s+=(data[k]*.3+data[k+1]*.59+data[k+2]*.11)/255;n++}return 2.2*Math.log2(LUZ/Math.max(s/Math.max(n,1),.02))};
+  /* Con contraluz el celular mide el cielo y la diana sale negra: al abrir se le pide medir en el centro. Después no se toca nada hasta que la luz se quede quieta: corregir antes de que la cámara termine de reaccionar la hace ir y volver. Donde no se puede (iPhone) solo se aclara lo que se ve. Dice si ya se puede tomar la imagen */
+  let luz=null;
+  function abreLuz(){luz={desde:performance.now(),antes:null,pasos:0,ev:0,iso:0};const s=navigator.mediaDevices.getSupportedConstraints?.()??{};if(s.pointsOfInterest)ajusta({exposureMode:"continuous",pointsOfInterest:[{x:.5,y:.5}]})}
+  function luzLista(img,M){const f=falta(img,M),ya=performance.now(),quieta=luz.antes!==null&&Math.abs(f-luz.antes)<.25,pista=flujo.getVideoTracks()[0],c=pista.getCapabilities?.()??{},cambia=(k,p=1)=>{ajusta(k);luz.pasos+=p;luz.desde=ya+250;luz.antes=null;return false};
+    d.style.setProperty("--claro",Math.min(2.2,Math.max(1,2**((f-.5)/2.2))).toFixed(2));
+    if(ya<luz.desde)return false;luz.antes=f;if(!quieta&&ya-luz.desde<1500)return false;
+    /* obturación: más lenta que 1/100 sale movida. Se fija en 1/100 y la luz se recupera con ISO */
+    const t=pista.getSettings?.().exposureTime,puede=c.exposureMode?.includes("manual")&&c.exposureTime?.max>=OBTURA&&c.iso?.max>c.iso?.min,iso=v=>Math.round(Math.min(c.iso.max,Math.max(c.iso.min,v)));
+    if(puede&&!luz.iso&&!luz.pasos&&t>OBTURA*1.15){luz.iso=iso(800);return cambia({exposureMode:"manual",exposureTime:OBTURA,iso:luz.iso},0)}
+    if(luz.iso){if(Math.abs(f)<.5||luz.pasos>2)return true;const v=iso(luz.iso*2**f);if(v!==luz.iso){luz.iso=v;return cambia({iso:v})}
+      /* ni con todo el ISO alcanza: mejor algo movida que negra, así que vuelve a automático */
+      if(f>1.2){luz.iso=0;luz.pasos=3;ajusta({exposureMode:"continuous"});luz.desde=ya+250;luz.antes=null;return false}return true}
+    const e=c.exposureCompensation;if(Math.abs(f)>.9&&luz.pasos<2&&e?.max>e?.min){const v=Math.min(e.max,Math.max(e.min,luz.ev+f*.7));if(Math.abs(v-luz.ev)>.2){luz.ev=v;return cambia({exposureCompensation:v})}}
+    return true}
+  /* en cuanto se ve la diana y la luz está quieta se toman hasta ocho imágenes en un segundo, se guardan las más nítidas y se leen después, con el celular ya abajo */
+  async function mira(){try{abreLuz();while(vivo&&!ocupado){const w=vid.videoWidth,h=vid.videoHeight;if(!w){await espera(100);continue}
+      const chica=lienzo(vid,w,h,VISTA);let r=await enHilo("busca",chica,H??undefined);if(H&&r.parecido<=HAY)r=await enHilo("busca",chica);if(!vivo||ocupado)return;const hay=r.parecido>HAY;H=hay?r.H:null;contorno();
+      if(!hay){if(++perdida>1){di("Apunta a la diana entera");luzLista(chica)}await espera(100);continue}
       perdida=0;if(Math.hypot(H[0],H[3])*w/VISTA<MINIMO){di("Acércate un poco");await espera(150);continue}
-      if(await ajustaLuz(chica,H)||!vivo||ocupado)continue;
-      ocupado=true;di("Quieto un segundo…");const an=Math.min(w,1280),fotos=[];
-      for(let i=0;i<TOMAS;i++){if(i)await espera(180);if(!vivo)return;fotos.push([lienzo(vid,w,h,an),lienzo(vid,w,h,VISTA)]);avance((i+1)/TOMAS)}
+      if(!luzLista(chica,H)){di("Ajustando la luz…");await espera(60);continue}
+      ocupado=true;di("Quieto un segundo…");const an=Math.min(w,1280);let fotos=[];
+      for(let i=0;i<8;i++){if(i)await espera(70);if(!vivo)return;const f={g:lienzo(vid,w,h,an),v:lienzo(vid,w,h,VISTA)};f.n=nitidez(f.g,agranda(H,an/VISTA));fotos.push(f);fotos.sort((a,b)=>b.n-a.n);fotos.length=Math.min(fotos.length,TOMAS);avance((i+1)/8);if(i>3&&fotos[TOMAS-1].n>fotos[0].n*.9)break}
       navigator.vibrate?.(40);vid.pause();di("Ya puedes bajar el celular. Leyendo…");avance(.01);
-      /* primero las más separadas. Con tres dardos claros en dos imágenes no hace falta leer más */
-      const claros=t=>t.puntas.filter(p=>p.c>.5).length===3;let cerca=H;for(const[n,i]of[0,3,1,2].entries()){let t=await enHilo("dardos",fotos[i][0],agranda(cerca,an/VISTA));if(!vivo)return;
-        if(!t.recta){const b=await enHilo("busca",fotos[i][1]);if(b.parecido>HAY)t=await enHilo("dardos",fotos[i][0],agranda(b.H,an/VISTA));if(!vivo)return}
-        avance((n+1)/TOMAS);if(t.recta){tomas.push(t);cerca=agranda(t.H,VISTA/an)}if(tomas.length===2&&tomas.every(claros)&&Puntas.lee(tomas.map(t=>t.puntas)).length===3)break}
+      /* las movidas inventan dardos: solo se leen las casi tan nítidas como la mejor. Con tres dardos claros en dos imágenes no hace falta leer más */
+      fotos=fotos.filter(f=>f.n>fotos[0].n*.75);
+      const claros=t=>t.puntas.filter(p=>p.c>.5).length===3;let cerca=H;for(const[n,f]of fotos.entries()){let t=await enHilo("dardos",f.g,agranda(cerca,an/VISTA));if(!vivo)return;
+        if(!t.recta){const b=await enHilo("busca",f.v);if(b.parecido>HAY)t=await enHilo("dardos",f.g,agranda(b.H,an/VISTA));if(!vivo)return}
+        avance((n+1)/fotos.length);if(t.recta){tomas.push(t);cerca=agranda(t.H,VISTA/an)}if(tomas.length===2&&tomas.every(claros)&&Puntas.lee(tomas.map(t=>t.puntas)).length===3)break}
       if(tomas.length)return termina();ocupado=false;avance(0);vid.play().catch(()=>{});di("Apunta a la diana entera")}}catch{if(vivo)falla("No pude leer la imagen")}}
-  function termina(){ocupado=true;can.getContext("2d").putImageData(tomas[tomas.length-1].recta,0,0);can.hidden=false;vid.hidden=true;svg.toggleAttribute("hidden",true);avance(0);
+  function termina(){ocupado=true;can.getContext("2d").putImageData(tomas[0].recta,0,0);can.hidden=false;vid.hidden=true;svg.toggleAttribute("hidden",true);avance(0);
     const todos=aDardos(Puntas.lee(tomas.map(t=>t.puntas)));
-    p.vistos=todos.map(({x,y})=>({x,y}));leidos=soloNuevos(todos,p.clavados??[]);if(leidos.length)return apuntaOescoge();
+    p.vistos=todos.map(({x,y})=>({x,y}));leidos=deTres(soloNuevos(todos,p.clavados??[]));if(leidos.length)return apuntaOescoge();
     /* están donde estaban los del turno anterior: puede que no los hayan sacado, o que sí sean estos */
-    if(todos.length){leidos=todos;return di(todos.length===1?"Este dardo ya está contado":"Estos dardos ya están contados",B("cuenta","Contarlos igual","ds-boton--principal")+B("otra","Leer otra vez")+B("nada","Los tres fuera")+MANO)}
+    if(todos.length){leidos=deTres(todos);return di(todos.length===1?"Este dardo ya está contado":"Estos dardos ya están contados",B("cuenta","Contarlos igual","ds-boton--principal")+B("otra","Leer otra vez")+B("nada","Los tres fuera")+MANO)}
     falla("No veo dardos en la diana",B("nada","Los tres fuera"))}
   const apuntaOescoge=()=>leidos.length<=3?apunta(leidos):escoge();
   async function deFoto(f,w,h){if(ocupado)return;ocupado=true;di("Leyendo la foto…",MANO);try{const r=await leeFoto(f,w,h);if(!vivo)return;if(r.mal)return falla(r.mal);tomas=[r];termina()}catch{if(vivo)falla("No pude leer la foto")}}
@@ -1924,7 +1944,7 @@ function abrirCamara(){
   function falla(t,mas=""){di(t,B("otra","Leer otra vez","ds-boton--principal")+mas+MANO)}
   /* más de tres dardos nuevos: hay que decir cuáles son */
   function escoge(){elegidos=[];pintaMarcas()}
-  function pintaMarcas(){svg.toggleAttribute("hidden",false);svg.setAttribute("viewBox",`0 0 ${LADO} ${LADO}`);svg.setAttribute("preserveAspectRatio","xMidYMid meet");svg.innerHTML=leidos.map((x,i)=>`<g class="toca" data-marca="${i}" role="checkbox" tabindex="0" aria-checked="${elegidos.includes(i)}" aria-label="Dardo ${largo(x)}"><circle cx="${LADO/2+x.x*RAD}" cy="${LADO/2+x.y*RAD}" r="38"/><text x="${LADO/2+x.x*RAD}" y="${LADO/2+x.y*RAD}">${corto(x)}</text></g>`).join("");
+  function pintaMarcas(){svg.toggleAttribute("hidden",false);svg.setAttribute("viewBox",`0 0 ${LADO} ${LADO}`);svg.setAttribute("preserveAspectRatio","xMidYMid meet");const en=separa(leidos);svg.innerHTML=en.map(o=>`<line class="guia" x1="${o.px}" y1="${o.py}" x2="${o.x}" y2="${o.y}"/><circle class="punta" cx="${o.px}" cy="${o.py}" r="7"/>`).join("")+leidos.map((x,i)=>`<g class="toca" data-marca="${i}" role="checkbox" tabindex="0" aria-checked="${elegidos.includes(i)}" aria-label="Dardo ${largo(x)}"><circle cx="${en[i].x}" cy="${en[i].y}" r="42"/><text x="${en[i].x}" y="${en[i].y}">${corto(x)}</text></g>`).join("");
     di(`Veo ${leidos.length} dardos. Toca los de ${p.j[quien].n}`,(elegidos.length?B("vale",`Apuntar ${elegidos.length}`,"ds-boton--principal"):"")+MANO)}
   function apunta(l){guardar();if(quien!==p.i){anota(`Ronda ${p.ron}: tira ${p.j[quien].n} en vez de ${p.j[p.i].n}`);p.i=quien}
     p.d=l.map(({n,m,z,x,y,duda,otras,floja})=>({n,m,z,x,y,duda,otras,floja}));p.clavados=p.vistos;delete p.vistos;
@@ -1938,7 +1958,7 @@ function abrirCamara(){
   fich.addEventListener("change",async()=>{const f=fich.files[0];if(!f)return;fich.value="";try{const im=await createImageBitmap(f);deFoto(im,im.width,im.height)}catch{falla("No pude abrir esa foto. Prueba con otra")}});
   /* la primera vez se baja la lectura; después abre directo */
   async function prepara(){alBajar=v=>{if(vivo&&v<1){di("Bajando la lectura, solo esta vez…",MANO);avance(v)}};di("Preparando la lectura…",MANO);try{await preparaLectura()}catch{/* otra descarga puede seguir avisando: ya no se le hace caso */alBajar=()=>{};if(vivo){avance(0);di("Para leer con la cámara hace falta internet la primera vez",B("baja","Reintentar","ds-boton--principal")+MANO)}return}if(vivo)empieza()}
-  (async()=>{di("Abriendo la cámara…",MANO);try{flujo=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},height:{ideal:1440},resizeMode:{ideal:"none"}}});if(!vivo)return flujo.getTracks().forEach(t=>t.stop());vid.srcObject=flujo;await vid.play().catch(()=>{});if(exposicion)await flujo.getVideoTracks()[0].applyConstraints({advanced:[{exposureCompensation:exposicion}]}).catch(()=>{})}catch{}
+  (async()=>{di("Abriendo la cámara…",MANO);try{flujo=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},height:{ideal:1440},resizeMode:{ideal:"none"}}});if(!vivo)return flujo.getTracks().forEach(t=>t.stop());vid.srcObject=flujo;await vid.play().catch(()=>{});}catch{}
     if(vivo)prepara()})()}
 /* Leer con la cámara: todo se calcula en el dispositivo; no se envía ninguna imagen */
 const CAMARA=!COMPLETA;
