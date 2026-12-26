@@ -1827,9 +1827,9 @@ function prepara({width:w,data:d}){const k=w/L,t=new Float32Array(3*L*w),o=new F
 /* picos del mapa, en unidades de tablero (radio del doble = 1) y con lo segura que está */
 function picos(m,u=.12){const o=[];for(let y=0;y<M;y++)for(let x=0;x<M;x++){const v=m[y*M+x];if(!(v>u))continue;let alto=true;for(let b=Math.max(0,y-4);alto&&b<=Math.min(M-1,y+4);b++)for(let a=Math.max(0,x-4);a<=Math.min(M-1,x+4);a++)if(m[b*M+a]>v){alto=false;break}if(!alto)continue;
   let s=0,X=0,Y=0;for(let b=Math.max(0,y-2);b<=Math.min(M-1,y+2);b++)for(let a=Math.max(0,x-2);a<=Math.min(M-1,x+2);a++){const q=m[b*M+a];s+=q;X+=a*q;Y+=b*q}o.push({x:((X/s+.5)*2-L/2)/R,y:((Y/s+.5)*2-L/2)/R,c:v})}return o.sort((a,b)=>b.c-a.c)}
-/* junta varias tomas: la misma punta sale en el mismo sitio. Lo que se vio en pocas tomas o con poca seguridad se descarta */
-function junta(tomas,u=.3){const G=[],med=a=>{const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]};tomas.forEach((l,f)=>{for(const p of l){let g=null,m=.035;for(const h of G){const e=Math.hypot(h[0].x-p.x,h[0].y-p.y);if(e<m&&!h.some(o=>o.f===f)){m=e;g=h}}const o={...p,f};g?g.push(o):G.push([o])}});
-  return G.map(g=>({x:med(g.map(o=>o.x)),y:med(g.map(o=>o.y)),c:g.reduce((s,o)=>s+o.c,0)/tomas.length})).filter(p=>p.c>u).sort((a,b)=>b.c-a.c)}
+/* junta varias tomas: la misma punta sale casi en el mismo sitio (hasta 8,5 mm, por el pulso). Cuentan las mejores tomas, la mitad: en las otras pudo salir movida o tapada */
+function junta(tomas,u=.3){const G=[],med=a=>{const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]},mitad=Math.ceil(tomas.length/2);tomas.forEach((l,f)=>{for(const p of l){let g=null,m=.05;for(const h of G){const e=Math.hypot(h[0].x-p.x,h[0].y-p.y);if(e<m&&!h.some(o=>o.f===f)){m=e;g=h}}const o={...p,f};g?g.push(o):G.push([o])}});
+  return G.map(g=>({x:med(g.map(o=>o.x)),y:med(g.map(o=>o.y)),c:g.map(o=>o.c).sort((a,b)=>b-a).slice(0,mitad).reduce((s,c)=>s+c,0)/mitad})).filter(p=>p.c>u).sort((a,b)=>b.c-a.c)}
 return{prepara,picos,junta,L}}
 const Puntas=crearPuntas();
 /* Leer los dardos con la cámara, sin enviar nada: el celular endereza la diana (lector.js) y un modelo propio busca las
@@ -1896,7 +1896,11 @@ function abrirCamara(){
     await new Promise(r=>setTimeout(r,120))}}
   function termina(){ocupado=true;navigator.vibrate?.(40);can.getContext("2d").putImageData(tomas[tomas.length-1].recta,0,0);can.hidden=false;vid.hidden=true;svg.toggleAttribute("hidden",true);avance(0);
     const todos=aDardos(Puntas.junta(tomas.map(t=>t.puntas)));
-    p.vistos=todos.map(({x,y})=>({x,y}));leidos=soloNuevos(todos,p.clavados??[]);if(!leidos.length)return falla("No veo dardos nuevos en la diana",B("nada","Los tres fuera"));if(leidos.length<=3)return apunta(leidos);escoge()}
+    p.vistos=todos.map(({x,y})=>({x,y}));leidos=soloNuevos(todos,p.clavados??[]);if(leidos.length)return apuntaOescoge();
+    /* están donde estaban los del turno anterior: puede que no los hayan sacado, o que sí sean estos */
+    if(todos.length){leidos=todos;return di(todos.length===1?"Este dardo ya está contado":"Estos dardos ya están contados",B("cuenta","Contarlos igual","ds-boton--principal")+B("otra","Leer otra vez")+B("nada","Los tres fuera")+MANO)}
+    falla("No veo dardos en la diana",B("nada","Los tres fuera"))}
+  const apuntaOescoge=()=>leidos.length<=3?apunta(leidos):escoge();
   async function deFoto(f,w,h){if(ocupado)return;ocupado=true;di("Leyendo la foto…",MANO);try{const r=await leeFoto(f,w,h);if(!vivo)return;if(r.mal)return falla(r.mal);tomas=[r];termina()}catch{if(vivo)falla("No pude leer la foto")}}
   const sinCamara=()=>di("Sin cámara en vivo. Sube una foto de los dardos",B("foto","Subir una foto","ds-boton--principal")+MANO);
   function falla(t,mas=""){di(t,B("otra","Leer otra vez","ds-boton--principal")+mas+MANO)}
@@ -1912,7 +1916,7 @@ function abrirCamara(){
   d.addEventListener("click",e=>{const b=e.target.closest("button,[data-marca]");if(!b)return;const t=b.dataset;
     if(t.quien){quien=+t.quien;d.querySelectorAll("[data-quien]").forEach((x,i)=>x.setAttribute("aria-checked",i===quien));if(leidos.length>3)escoge()}
     else if(t.marca){const i=+t.marca;elegidos=elegidos.includes(i)?elegidos.filter(x=>x!==i):elegidos.length<3?[...elegidos,i]:elegidos;pintaMarcas()}
-    else if(t.v==="nada")apunta([]);else if(t.v==="vale")apunta(elegidos.map(i=>leidos[i]));else if(t.v==="cerrar"||t.v==="mano")cierra();else if(t.v==="foto")fich.click();else if(t.v==="otra")empieza();else if(t.v==="baja")prepara()});
+    else if(t.v==="nada")apunta([]);else if(t.v==="cuenta")apuntaOescoge();else if(t.v==="vale")apunta(elegidos.map(i=>leidos[i]));else if(t.v==="cerrar"||t.v==="mano")cierra();else if(t.v==="foto")fich.click();else if(t.v==="otra")empieza();else if(t.v==="baja")prepara()});
   fich.addEventListener("change",async()=>{const f=fich.files[0];if(!f)return;fich.value="";try{const im=await createImageBitmap(f);deFoto(im,im.width,im.height)}catch{falla("No pude abrir esa foto. Prueba con otra")}});
   /* la primera vez se baja la lectura; después abre directo */
   async function prepara(){alBajar=v=>{if(vivo&&v<1){di("Bajando la lectura, solo esta vez…",MANO);avance(v)}};di("Preparando la lectura…",MANO);try{await preparaLectura()}catch{/* otra descarga puede seguir avisando: ya no se le hace caso */alBajar=()=>{};if(vivo){avance(0);di("Para leer con la cámara hace falta internet la primera vez",B("baja","Reintentar","ds-boton--principal")+MANO)}return}if(vivo)empieza()}
