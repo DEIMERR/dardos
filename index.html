@@ -1018,7 +1018,7 @@ dialog .jugadores{list-style:none;margin:var(--ds-espacio-3) 0 0;padding:0} dial
 /* ── cámara ── */
 .visor{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:var(--fondo);color:var(--luz)} .visor::backdrop{background:none} .visor[open],.visor--sale{display:flex;flex-direction:column} .visor--sale{z-index:30;pointer-events:none}
 .visor__imagen{position:relative;flex:1;min-height:0;order:2} .visor__imagen>*{position:absolute;inset:0;width:100%;height:100%} .visor video{object-fit:cover} .visor canvas{object-fit:contain} .contorno{fill:none;stroke:var(--foco);stroke-width:3}
-.visor .toca{cursor:pointer} .toca circle{fill:color-mix(in oklch,var(--diana-negro) 75%,transparent);stroke:var(--luz);stroke-width:4} .toca text{fill:var(--luz);font:600 30px var(--ds-fuente);text-anchor:middle;dominant-baseline:central} .toca[aria-checked=true] circle{fill:var(--foco)} .toca[aria-checked=true] text{fill:var(--diana-negro)} .toca:focus-visible{outline:none} .toca:focus-visible circle{stroke-width:9}
+.visor__imagen canvas.entera{object-fit:cover} .visor .toca[data-marca]{cursor:pointer} .toca .punta{fill:var(--foco);stroke:var(--diana-negro)} .toca circle{fill:color-mix(in oklch,var(--diana-negro) 75%,transparent);stroke:var(--luz);stroke-width:4} .toca text{fill:var(--luz);font:600 30px var(--ds-fuente);text-anchor:middle;dominant-baseline:central} .toca[aria-checked=true] circle{fill:var(--foco)} .toca[aria-checked=true] text{fill:var(--diana-negro)} .toca:focus-visible{outline:none} .toca:focus-visible circle{stroke-width:9}
 .visor__arriba{order:1;display:flex;align-items:center;gap:var(--ds-espacio-2);padding:calc(var(--ds-espacio-2) + env(safe-area-inset-top)) var(--ds-espacio-3) var(--ds-espacio-2)} .visor__arriba .ds-boton{color:var(--luz);flex:none}
 .tiran{display:flex;gap:var(--ds-espacio-2);overflow-x:auto;scrollbar-width:none} .tiran button{display:flex;align-items:center;gap:var(--ds-espacio-2);min-height:52px;padding:0 var(--ds-espacio-4) 0 var(--ds-espacio-1);border:0;border-radius:var(--md-sys-shape-corner-full);background:var(--hueco);color:var(--luz);font:var(--md-sys-typescale-title-medium);white-space:nowrap;cursor:pointer} .tiran button[aria-checked=true]{background:var(--diana-crema);color:var(--diana-negro)}
 .cual button{min-height:32px;padding:0 var(--ds-espacio-1);border:0;background:none;color:var(--luz);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer} .guia{stroke:var(--luz);stroke-width:4} .punta{fill:var(--luz)} .visor__imagen :is(video,canvas){filter:brightness(var(--claro,1));transition:filter .4s} .visor__abajo{order:3;display:grid;gap:var(--ds-espacio-2);justify-items:center;text-align:center;padding:var(--ds-espacio-3) var(--ds-espacio-4) calc(var(--ds-espacio-4) + env(safe-area-inset-bottom))} .visor__abajo p{margin:0;min-height:28px;font:var(--md-sys-typescale-title-large)} .visor__abajo small{font:var(--md-sys-typescale-body-small);color:var(--diana-tenue)}
@@ -1892,7 +1892,7 @@ async function leeFoto(f,w,h){const NO={mal:"No encuentro la diana. Acércate y 
   if(Math.hypot(b.H[0],b.H[3])*w/VISTA<MINIMO)return{mal:"Estás muy lejos. Acércate unos pasos y repite la foto"};
   const r=await enHilo("dardos",lienzo(f,w,h,ancho),agranda(b.H,ancho/VISTA));return r.recta?r:NO}
 /* las marcas se apartan entre sí para poder tocarlas; una línea lleva a su punta */
-function separa(l){const o=l.map(d=>{const px=LADO/2+d.x*RAD,py=LADO/2+d.y*RAD;return{px,py,x:px,y:py}});for(let k=0;k<60;k++)for(let i=0;i<o.length;i++)for(let j=0;j<i;j++){const a=o[i],b=o[j];let x=a.x-b.x,y=a.y-b.y,e=Math.hypot(x,y);if(e>=100)continue;if(e<1){x=1;y=0;e=1}const m=(101-e)/2/e;a.x+=x*m;a.y+=y*m;b.x-=x*m;b.y-=y*m}for(const p of o){p.x=Math.min(LADO-48,Math.max(48,p.x));p.y=Math.min(LADO-48,Math.max(48,p.y))}return o}
+function separa(l,donde=d=>[LADO/2+d.x*RAD,LADO/2+d.y*RAD],W=LADO,Y=LADO,k=1,sube=0){const o=l.map(d=>{const[px,py]=donde(d);return{px,py,x:px,y:py-sube}});for(let v=0;v<60;v++)for(let i=0;i<o.length;i++)for(let j=0;j<i;j++){const a=o[i],b=o[j];let x=a.x-b.x,y=a.y-b.y,e=Math.hypot(x,y);if(e>=100*k)continue;if(e<1){x=1;y=0;e=1}const m=(101*k-e)/2/e;a.x+=x*m;a.y+=y*m;b.x-=x*m;b.y-=y*m}for(const p of o){p.x=Math.min(W-48*k,Math.max(48*k,p.x));p.y=Math.min(Y-48*k,Math.max(48*k,p.y))}return o}
 /* La cámara de atrás principal: la gran angular deforma la diana y la deja pequeña, y la tele no enfoca de cerca. Por el nombre; en Android la principal es la primera */
 async function deAtras(){const l=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==="videoinput"&&/back|rear|environment|trasera|posterior/i.test(x.label)),num=x=>+(x.label.match(/\d+/)?.[0]??0),raro=x=>/ultra|wide|angular|tele|macro|depth|dual|doble|triple/i.test(x.label);return l.sort((a,b)=>raro(a)-raro(b)||num(a)-num(b))}
 /* La cámara se abre como un círculo que crece desde su botón, y al cerrarse vuelve a él */
@@ -1911,17 +1911,17 @@ function abrirCamara(){
   const di=(t,b)=>{if(txt.textContent!==t)txt.textContent=t;if(b!==undefined)bot.innerHTML=b};
   const B=(v,t,c="")=>`<button class="ds-boton ${c}" data-v="${v}">${t}</button>`,MANO=B("mano","Apuntar a mano");
   let sale=false;
-  /* tomadas las imágenes, la cámara se cierra y se lee en el fondo. Si la persona toca la partida mientras tanto, manda lo que tocó. Solo vuelve a abrirse si hay algo que preguntar */
+  /* con las imágenes tomadas se puede volver ya a la partida y se sigue leyendo en el fondo. Si la persona toca la partida mientras tanto, manda lo que tocó. Solo vuelve a abrirse si hay algo que preguntar */
   let fondo=false;
   function esconde(){fondo=true;suelta();flujo=null;d.close();d.classList.add("visor--sale");d.inert=true;const a=circulo(d,true),fin=()=>{if(fondo)d.classList.remove("visor--sale")};if(a)a.onfinish=fin;else fin();
     const antes=JSON.stringify(est.par);leyendo={vale:()=>est.v==="partida"&&JSON.stringify(est.par)===antes,cancela(){leyendo=null;vivo=false;d.remove()}};pintar()}
-  function vuelve(){if(!fondo)return;fondo=false;leyendo=null;pintar();d.getAnimations().forEach(a=>a.cancel());d.classList.remove("visor--sale");d.inert=false;vid.hidden=true;d.showModal();circulo(d);navigator.vibrate?.(60)}
+  function vuelve(){if(!fondo)return;fondo=false;leyendo=null;pintar();d.getAnimations().forEach(a=>a.cancel());d.classList.remove("visor--sale");d.inert=false;d.showModal();circulo(d);navigator.vibrate?.(60)}
   const cierra=()=>{if(sale)return;sale=true;vivo=false;suelta();if(fondo){leyendo=null;return d.remove()}if(d.open)d.close();/* se cierra ya, así se puede tocar la partida; solo queda el dibujo encogiéndose */d.classList.add("visor--sale");d.inert=true;const a=circulo(d,true);if(a)a.onfinish=()=>d.remove();else d.remove()};
   d.addEventListener("cancel",e=>{e.preventDefault();cierra()});
   /* contorno del doble sobre la imagen en vivo */
   const contorno=()=>{if(!H){svg.toggleAttribute("hidden",true);return}const w=VISTA,h=VISTA*vid.videoHeight/vid.videoWidth;svg.toggleAttribute("hidden",false);svg.setAttribute("viewBox",`0 0 ${w} ${h}`);svg.setAttribute("preserveAspectRatio","xMidYMid slice");const pts=Array.from({length:60},(_,i)=>Lector.lleva(H,Math.cos(i*Math.PI/30),Math.sin(i*Math.PI/30)).map(v=>v.toFixed(1)).join(",")).join(" ");svg.innerHTML=`<polygon points="${pts}" class="contorno"/>`};
   const avance=v=>{bar.hidden=!v;bar.value=v};
-  function empieza(){ocupado=false;perdida=0;leidos=[];elegidos=[];tomas=[];H=null;can.hidden=true;svg.toggleAttribute("hidden",true);avance(0);
+  function empieza(){porApuntar=foto=null;ocupado=false;perdida=0;leidos=[];elegidos=[];tomas=[];H=null;can.hidden=true;svg.toggleAttribute("hidden",true);avance(0);
     if(flujo){di("Apunta a la diana entera",MANO);vid.hidden=false;vid.play().catch(()=>{});mira()}else sinCamara()}
   const espera=ms=>new Promise(r=>setTimeout(r,ms)),ajusta=c=>flujo.getVideoTracks()[0].applyConstraints({advanced:[c]});
   /* luz dentro de la diana (o en el centro, si aún no se encuentra) y cuántos pasos de cámara le faltan */
@@ -1945,16 +1945,26 @@ function abrirCamara(){
       if(!luzLista(chica,H)){di("Ajustando la luz…");await espera(60);continue}
       ocupado=true;di("Quieto un segundo…");const an=Math.min(w,1280);let fotos=[];
       const t0=performance.now();for(let i=0;i<8&&(i<3||performance.now()-t0<800);i++){if(i)await espera(50);if(!vivo)return;const g=lienzo(vid,w,h,an);fotos.push({g,n:nitidez(g,agranda(H,an/VISTA))});fotos.sort((a,b)=>b.n-a.n);fotos.length=Math.min(fotos.length,TOMAS);avance((i+1)/8);if(i>1&&fotos[TOMAS-1].n>fotos[0].n*.88)break}
-      navigator.vibrate?.(40);esconde();
+      navigator.vibrate?.(40);congela(fotos[0].g,agranda(H,an/VISTA));di("Ya puedes bajar el celular. Leyendo…",B("ya","Ver la partida")+MANO);avance(.1);
       /* las movidas inventan dardos: solo se leen las casi tan nítidas como la mejor. Las dos mejores a la vez; la tercera, solo si no quedaron tres dardos claros */
-      fotos=fotos.filter(f=>f.n>fotos[0].n*.75);const t1=performance.now();
-      const claros=t=>t.puntas.filter(p=>p.c>.5).length===3,una=async f=>{let t=await enHilo("dardos",f.g,agranda(H,an/VISTA));if(!t.recta)t=await enHilo("dardos",f.g);if(vivo&&t.recta)tomas.push(t)};
+      fotos=fotos.filter(f=>f.n>fotos[0].n*.75);const t1=performance.now(),mejor=fotos[0];let van=0;
+      const claros=t=>t.puntas.filter(p=>p.c>.5).length===3,una=async f=>{let t=await enHilo("dardos",f.g,agranda(H,an/VISTA));if(!t.recta)t=await enHilo("dardos",f.g);if(!vivo)return;avance((++van+.2)/(fotos.length+.2));if(t.recta){tomas.push(t);if(f===mejor){foto.H=t.H;aro()}}};
       await Promise.all(fotos.slice(0,2).map(una));if(!vivo)return;if(fotos[2]&&!(tomas.length===2&&tomas.every(claros)&&Puntas.lee(tomas.map(t=>t.puntas)).length===3))await una(fotos[2]);if(!vivo)return;
       ultimaLectura=`Última lectura: ${seg1(t1-t0)} apuntando y ${seg1(performance.now()-t1)} leyendo`;
       return tomas.length?termina():falla("No pude leer la imagen")}}catch{if(vivo)falla("No pude leer la imagen")}}
-  function termina(){ocupado=true;can.getContext("2d").putImageData(tomas[0].recta,0,0);can.hidden=false;vid.hidden=true;svg.toggleAttribute("hidden",true);avance(0);
+  /* la foto más nítida se queda quieta en pantalla, con la cámara ya apagada; encima, el aro y luego cada dardo leído */
+  let foto=null,porApuntar=null;
+  const pon=(img,c)=>{can.width=img.width;can.height=img.height;can.getContext("2d").putImageData(img,0,0);can.classList.toggle("entera",c);can.hidden=false;vid.hidden=true;svg.setAttribute("viewBox",`0 0 ${img.width} ${img.height}`);svg.setAttribute("preserveAspectRatio",c?"xMidYMid slice":"xMidYMid meet")};
+  const aro=()=>{svg.toggleAttribute("hidden",false);svg.innerHTML=`<polygon class="contorno" style="stroke-width:${4*foto.w/VISTA}" points="${Array.from({length:60},(_,i)=>Lector.lleva(foto.H,Math.cos(i*Math.PI/30),Math.sin(i*Math.PI/30)).map(v=>v.toFixed(1)).join(",")).join(" ")}"/>`};
+  function congela(g,M){foto={H:M,w:g.width,h:g.height};pon(g,true);aro();suelta();flujo=null}
+  /* un momento para ver en la foto qué se leyó, y a la partida. Si faltan dardos no se cierra sola: puede que uno se escapara */
+  async function muestra(l){if(fondo)return apunta(l);const f=foto??{w:LADO,h:LADO},k=f.w/LADO,en=separa(l,foto?d=>Lector.lleva(foto.H,d.x,d.y):undefined,f.w,f.h,k,85*k);
+    svg.toggleAttribute("hidden",false);svg.innerHTML=l.map((x,i)=>`<g class="toca"><line class="guia" x1="${en[i].px}" y1="${en[i].py}" x2="${en[i].x}" y2="${en[i].y}" stroke-width="${3*k}"/><circle class="punta" cx="${en[i].px}" cy="${en[i].py}" r="${8*k}"/><circle cx="${en[i].x}" cy="${en[i].y}" r="${42*k}"/><text x="${en[i].x}" y="${en[i].y}" style="font-size:${30*k}px">${corto(x)}</text></g>`).join("");
+    porApuntar=l;di(["","Leí 1 dardo. Los otros dos cuentan como fallo","Leí 2 dardos. El otro cuenta como fallo","Leí 3 dardos"][l.length],B("ya","Ver la partida","ds-boton--principal")+B("otra","Leer otra vez"));if(l.length<3)return;await espera(2500);if(vivo&&!sale&&porApuntar===l)apunta(l)}
+  function termina(){ocupado=true;avance(0);
     const todos=aDardos(Puntas.lee(tomas.map(t=>t.puntas)));
-    p.vistos=todos.map(({x,y})=>({x,y}));leidos=deTres(soloNuevos(todos,p.clavados??[]));if(leidos.length)return apuntaOescoge();
+    p.vistos=todos.map(({x,y})=>({x,y}));leidos=deTres(soloNuevos(todos,p.clavados??[]));if(leidos.length&&leidos.length<=3){if(!foto)pon(tomas[0].recta,false);return muestra(leidos)}
+    foto=null;pon(tomas[0].recta,false);svg.toggleAttribute("hidden",true);if(leidos.length)return escoge();
     /* están donde estaban los del turno anterior: puede que no los hayan sacado, o que sí sean estos */
     if(todos.length){leidos=deTres(todos);vuelve();return di(todos.length===1?"Este dardo ya está contado":"Estos dardos ya están contados",B("cuenta","Contarlos igual","ds-boton--principal")+B("otra","Leer otra vez")+B("nada","Los tres fuera")+MANO)}
     falla("No veo dardos en la diana",B("nada","Los tres fuera"))}
@@ -1974,7 +1984,7 @@ function abrirCamara(){
   d.addEventListener("click",e=>{const b=e.target.closest("button,[data-marca]");if(!b)return;const t=b.dataset;
     if(t.quien){quien=+t.quien;d.querySelectorAll("[data-quien]").forEach((x,i)=>x.setAttribute("aria-checked",i===quien));if(leidos.length>3)escoge()}
     else if(t.marca){const i=+t.marca;elegidos=elegidos.includes(i)?elegidos.filter(x=>x!==i):elegidos.length<3?[...elegidos,i]:elegidos;pintaMarcas()}
-    else if(t.v==="nada")apunta([]);else if(t.v==="cuenta")apuntaOescoge();else if(t.v==="vale")apunta(elegidos.map(i=>leidos[i]));else if(t.v==="cerrar"||t.v==="mano")cierra();else if(t.v==="foto")fich.click();else if(t.v==="otra")flujo?empieza():enciendeCamara();else if(t.v==="cambia")cambia();else if(t.v==="baja")prepara()});
+    else if(t.v==="nada")apunta([]);else if(t.v==="cuenta")apuntaOescoge();else if(t.v==="vale")apunta(elegidos.map(i=>leidos[i]));else if(t.v==="cerrar"||t.v==="mano")cierra();else if(t.v==="foto")fich.click();else if(t.v==="ya")porApuntar?apunta(porApuntar):esconde();else if(t.v==="otra")flujo?empieza():enciendeCamara();else if(t.v==="cambia")cambia();else if(t.v==="baja")prepara()});
   fich.addEventListener("change",async()=>{const f=fich.files[0];if(!f)return;fich.value="";try{const im=await createImageBitmap(f);deFoto(im,im.width,im.height)}catch{falla("No pude abrir esa foto. Prueba con otra")}});
   /* la primera vez se baja la lectura; después abre directo */
   async function prepara(){alBajar=v=>{if(vivo&&v<1){di("Bajando la lectura, solo esta vez…",MANO);avance(v)}};di("Preparando la lectura…",MANO);try{await preparaLectura()}catch{/* otra descarga puede seguir avisando: ya no se le hace caso */alBajar=()=>{};if(vivo){avance(0);di("Para leer con la cámara hace falta internet la primera vez",B("baja","Reintentar","ds-boton--principal")+MANO)}return}if(vivo)empieza()}
@@ -1985,7 +1995,7 @@ function abrirCamara(){
     vid.srcObject=flujo;await vid.play().catch(()=>{});const n=atras.findIndex(x=>x.deviceId===cual()),mp=(vid.videoWidth*vid.videoHeight/1e6).toFixed(1).replace(".",",");
     q(".cual").innerHTML=`${atras.length>1?`<button data-v="cambia">Cámara ${n+1} de ${atras.length}: cambiar</button> · `:""}${mp} megapíxeles${ultimaLectura?`<br>${ultimaLectura}`:""}`}
   async function cambia(){if(ocupado||atras.length<2)return;ocupado=true;const n=atras.findIndex(x=>x.deviceId===cual());est.camara=atras[(n+1)%atras.length].deviceId;recordar();suelta();di("Cambiando de cámara…",MANO);try{await abre(est.camara)}catch{flujo=null}if(vivo)empieza()}
-  async function enciendeCamara(){can.hidden=true;svg.toggleAttribute("hidden",true);di("Abriendo la cámara…",MANO);try{await abre(est.camara)}catch{flujo=null}
+  async function enciendeCamara(){porApuntar=foto=null;can.hidden=true;svg.toggleAttribute("hidden",true);di("Abriendo la cámara…",MANO);try{await abre(est.camara)}catch{flujo=null}
     if(vivo)prepara()}
   enciendeCamara()}
 /* Leer con la cámara: todo se calcula en el dispositivo; no se envía ninguna imagen */
