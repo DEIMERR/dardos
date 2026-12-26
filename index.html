@@ -1877,10 +1877,10 @@ async function despiertaLectura(){try{if(!lista&&await(await caches.open("dardos
 /* la lectura anterior guardaba una foto de la diana vacía; ya no hace falta */
 try{indexedDB.deleteDatabase("dardos")}catch{}
 const lienzo=(f,w,h,ancho)=>{const k=document.createElement("canvas");k.width=ancho;k.height=Math.round(h*ancho/w);const x=k.getContext("2d",{willReadFrequently:true});x.drawImage(f,0,0,k.width,k.height);return x.getImageData(0,0,k.width,k.height)};
-/* Puntas → dardos. Los de fuera del doble se quitan: ya cuentan como fallo. Se duda de lo que cae junto a un alambre, de lo que cada toma puso en un sitio y de lo que el modelo ve con poca seguridad */
-function aDardos(l){return l.map(({x,y,c,floja,otra})=>{const z=Lector.zona(x,y),otras=[...(otra?[Lector.zona(otra.x,otra.y)]:[]),...Lector.vecinas(x,y,3)].filter((o,i,l)=>(o.n!==z.n||o.m!==z.m)&&l.findIndex(q=>q.n===o.n&&q.m===o.m)===i).slice(0,2).map(({n,m,z})=>({n,m,z}));if(floja&&z.n)otras.splice(1,1,{n:0,m:1});return{n:z.n,m:z.m,z:z.z,x,y,c,duda:otras.length>0||c<.45,otras,floja}}).filter(d=>d.n||d.duda)}
+/* Puntas → dardos. Los de fuera del doble son fallos y no se preguntan (en las fotos reales, todo lo visto fuera era un fallo), salvo junto al alambre. Se duda de lo que cae junto a un alambre, de lo que cada toma puso en un sitio y de lo que el modelo ve con poca seguridad */
+function aDardos(l){return l.map(({x,y,c,floja,otra})=>{const z=Lector.zona(x,y),otras=[...(otra?[Lector.zona(otra.x,otra.y)]:[]),...Lector.vecinas(x,y,3)].filter((o,i,l)=>(o.n!==z.n||o.m!==z.m)&&l.findIndex(q=>q.n===o.n&&q.m===o.m)===i).slice(0,2).map(({n,m,z})=>({n,m,z}));if(floja&&z.n)otras.splice(1,1,{n:0,m:1});return{n:z.n,m:z.m,z:z.z,x,y,c,duda:otras.length>0||(z.n>0&&c<.45),otras,floja}})}
 /* cada turno son tres: si salen más, los dudosos sobran. Solo se pregunta cuando hay cuatro o más bien claros (quedaron dardos de otro turno) */
-function deTres(l){const si=l.filter(d=>d.c>=.5&&!d.floja);return l.length<=3?l:si.length>3?si:[...l].sort((a,b)=>b.c-a.c).slice(0,3)}
+function deTres(todos){const l=todos.filter(d=>d.n),fuera=todos.filter(d=>!d.n),si=l.filter(d=>d.c>=.5&&!d.floja),r=l.length<=3?l:si.length>3?si:[...l].sort((a,b)=>b.c-a.c).slice(0,3);/* los de fuera solo llenan los puestos libres */return[...r,...fuera.slice(0,Math.max(0,3-r.length))]}
 /* qué tan nítida salió la diana: cuánto cambia la luz de un punto al siguiente, sin que cuente si hay mucha o poca */
 function nitidez({data,width:w,height:h},M){let s=0,l=0;const r=.75;for(let a=-60;a<60;a++)for(let b=-60;b<60;b++){if(a*a+b*b>3600)continue;const[X,Y]=Lector.lleva(M,a/60*r,b/60*r),x=X|0,y=Y|0;if(x<1||y<1||x>w-3||y>h-3)continue;const k=(y*w+x)*4+1,v=data[k];s+=Math.abs(v-data[k+4])+Math.abs(v-data[k+w*4]);l+=v}return s/Math.max(l,1)}
 /* Los que ya estaban clavados de turnos anteriores no se cuentan otra vez */
@@ -1931,9 +1931,9 @@ function abrirCamara(){
   function abreLuz(){const c=deCamara(),e=c.exposureCompensation,k={};luz={desde:performance.now(),antes:null,pasos:0,ev:0,puede:e?.max>e?.min};
     if(navigator.mediaDevices.getSupportedConstraints?.().pointsOfInterest)k.pointsOfInterest=[{x:.5,y:.5}];if(c.exposureMode?.includes("continuous"))k.exposureMode="continuous";if(luz.puede)k.exposureCompensation=luz.ev=Math.min(e.max,evInicio);
     if(Object.keys(k).length){/* si rechaza la medición puntual, al menos que salga alta */ajusta(k).catch(()=>luz.puede&&ajusta({exposureCompensation:luz.ev})).catch(()=>{});luz.desde+=250}}
-  function luzLista(img,M){const f=falta(img,M),ya=performance.now(),quieta=luz.antes!==null&&Math.abs(f-luz.antes)<.25;
+  function luzLista(img,M){const f=falta(img,M),ya=performance.now();
     if(!luz.puede)d.style.setProperty("--claro",Math.min(2.2,Math.max(1,2**((f-.5)/2.2))).toFixed(2));
-    if(ya<luz.desde)return false;luz.antes=f;if(!quieta&&ya-luz.desde<1500)return false;
+    if(ya<luz.desde)return false;/* quieta: lleva un rato sin cambiar. Comparar con la mirada anterior no basta: puede ser el mismo cuadro del video */if(!luz.antes||Math.abs(f-luz.antes.f)>=.25)luz.antes={f,ya};if(ya-luz.antes.ya<180&&ya-luz.desde<1500)return false;
     if(luz.puede&&luz.pasos<2&&(f>.6||f<-1)){const e=deCamara().exposureCompensation,v=Math.min(e.max,Math.max(e.min,luz.ev+f+.5));if(Math.abs(v-luz.ev)>.2){luz.ev=v;luz.pasos++;luz.desde=ya+250;luz.antes=null;ajusta({exposureCompensation:v}).catch(()=>{});return false}}
     /* el siguiente turno empieza donde este terminó bien */
     if(M&&luz.puede)evInicio=Math.max(-1,Math.min(3,luz.ev));return true}
@@ -1957,11 +1957,11 @@ function abrirCamara(){
   const pon=(img,c)=>{can.width=img.width;can.height=img.height;can.getContext("2d").putImageData(img,0,0);can.classList.toggle("entera",c);can.hidden=false;vid.hidden=true;svg.setAttribute("viewBox",`0 0 ${img.width} ${img.height}`);svg.setAttribute("preserveAspectRatio",c?"xMidYMid slice":"xMidYMid meet")};
   const aro=()=>{svg.toggleAttribute("hidden",false);svg.innerHTML=`<polygon class="contorno" style="stroke-width:${4*foto.w/VISTA}" points="${Array.from({length:60},(_,i)=>Lector.lleva(foto.H,Math.cos(i*Math.PI/30),Math.sin(i*Math.PI/30)).map(v=>v.toFixed(1)).join(",")).join(" ")}"/>`};
   function congela(g,M){foto={H:M,w:g.width,h:g.height};pon(g,true);aro();suelta();flujo=null}
-  /* un momento para ver en la foto qué se leyó, y a la partida. Si faltan dardos no se cierra sola: se toca en la foto el que se escapó, o se dice que fue fallo. Tocar una marca la quita */
+  /* un momento para ver en la foto qué se leyó, y a la partida. Se cierra sola, aunque falte alguno (cuenta como fallo); tocar la foto la detiene, para añadir el que se escapó o quitar una marca. Sin ningún dardo sí espera: serían tres fallos */
   async function muestra(l){if(fondo)return apunta(l);leidos=porApuntar=l;const f=foto??{w:LADO,h:LADO},k=f.w/LADO,en=separa(l,foto?d=>Lector.lleva(foto.H,d.x,d.y):undefined,f.w,f.h,k,85*k);
     svg.toggleAttribute("hidden",false);svg.innerHTML=l.map((x,i)=>`<g class="toca" data-leida="${i}" role="button" aria-label="Quitar ${largo(x)}"><line class="guia" x1="${en[i].px}" y1="${en[i].py}" x2="${en[i].x}" y2="${en[i].y}" stroke-width="${3*k}"/><circle class="punta" cx="${en[i].px}" cy="${en[i].py}" r="${8*k}"/><circle cx="${en[i].x}" cy="${en[i].y}" r="${42*k}"/><text x="${en[i].x}" y="${en[i].y}" style="font-size:${30*k}px">${corto(x)}</text></g>`).join("");
     di(["No veo dardos. Tócalos en la foto","Leí 1 dardo. Toca en la foto los que faltan","Leí 2 dardos. Toca en la foto el que falta","Leí 3 dardos"][l.length],B("ya",["Los tres fuera","Los otros fueron fallo","El otro fue fallo","Ver la partida"][l.length],"ds-boton--principal")+B("otra","Leer otra vez"));
-    if(l.length<3||aMano)return;await espera(2500);if(vivo&&!sale&&porApuntar===l)apunta(l)}
+    if(!l.length||aMano)return;await espera(l.length<3?1000:800);if(vivo&&!sale&&!aMano&&porApuntar===l)apunta(l)}
   let aMano=false;
   function tocaFoto(e){aMano=true;const g=e.target.closest("[data-leida]");if(g)return muestra(porApuntar.filter((_,i)=>i!==+g.dataset.leida));if(porApuntar.length>2)return;
     const t=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());let x=(t.x-LADO/2)/RAD,y=(t.y-LADO/2)/RAD;
@@ -1992,6 +1992,7 @@ function abrirCamara(){
     if(t.quien){quien=+t.quien;d.querySelectorAll("[data-quien]").forEach((x,i)=>x.setAttribute("aria-checked",i===quien));if(leidos.length>3)escoge()}
     else if(t.marca){const i=+t.marca;elegidos=elegidos.includes(i)?elegidos.filter(x=>x!==i):elegidos.length<3?[...elegidos,i]:elegidos;pintaMarcas()}
     else if(t.v==="nada")apunta([]);else if(t.v==="cuenta")apuntaOescoge();else if(t.v==="vale")apunta(elegidos.map(i=>leidos[i]));else if(t.v==="cerrar"||t.v==="mano")cierra();else if(t.v==="foto")fich.click();else if(t.v==="ya")porApuntar?apunta(porApuntar):esconde();else if(t.v==="otra")flujo?empieza():enciendeCamara();else if(t.v==="cambia")cambia();else if(t.v==="baja")prepara()});
+  q(".visor__imagen").addEventListener("pointerdown",()=>{if(porApuntar)aMano=true});
   fich.addEventListener("change",async()=>{const f=fich.files[0];if(!f)return;fich.value="";try{const im=await createImageBitmap(f);deFoto(im,im.width,im.height)}catch{falla("No pude abrir esa foto. Prueba con otra")}});
   /* la primera vez se baja la lectura; después abre directo */
   async function prepara(){alBajar=v=>{if(vivo&&v<1){di("Bajando la lectura, solo esta vez…",MANO);avance(v)}};di("Preparando la lectura…",MANO);try{await preparaLectura()}catch{/* otra descarga puede seguir avisando: ya no se le hace caso */alBajar=()=>{};if(vivo){avance(0);di("Para leer con la cámara hace falta internet la primera vez",B("baja","Reintentar","ds-boton--principal")+MANO)}return}if(vivo)empieza()}
