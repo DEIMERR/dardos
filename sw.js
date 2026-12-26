@@ -1,5 +1,5 @@
 /* Sin conexión: se guarda la app entera. Con conexión, la página se pide primero a la red para recibir versiones nuevas. */
-const CAJA="dardos-8a49b48bde",TODO=["./","manifest.webmanifest","icono-180.png","icono-192.png","icono-512.png"];
+const CAJA="dardos-e87f974870",TODO=["./","manifest.webmanifest","icono-180.png","icono-192.png","icono-512.png"];
 addEventListener("install",e=>{skipWaiting();e.waitUntil(caches.open(CAJA).then(c=>c.addAll(TODO)))});
 addEventListener("activate",e=>e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(k=>k.startsWith("dardos-")&&k!==CAJA).map(k=>caches.delete(k)))).then(()=>clients.claim())));
 addEventListener("fetch",e=>{const{request:r}=e;if(r.method!=="GET"||!r.url.startsWith(registration.scope))return;
