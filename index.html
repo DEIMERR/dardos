@@ -864,6 +864,7 @@ th[aria-sort="descending"] .ds-tabla__orden::after { content: "↓"; opacity: 1;
 }
 /* Dardos: escenario oscuro, tablero iluminado y la cifra que manda. Todos los colores propios viven aquí. */
 :root{
+  -webkit-tap-highlight-color:transparent; /* sin el azul de Chrome al tocar: cada botón ya responde a su manera */
   --ds-tono:150; --ds-croma:.17; --ds-tono-neutro:165; --ds-tinte:1.1;
   --ds-c-control-alto:52px; --ds-c-campo-alto:52px; --ds-c-boton-fuente:var(--md-sys-typescale-title-medium);
   --ds-c-boton-radio:var(--md-sys-shape-corner-large); --ds-c-campo-radio:var(--ds-c-boton-radio); --ds-c-tarjeta-radio:var(--md-sys-shape-corner-extra-large);
@@ -1037,10 +1038,10 @@ dialog .jugadores{list-style:none;margin:var(--ds-espacio-3) 0 0;padding:0} dial
   .dif span{display:block} .dif span+span{margin-left:0} .dif{align-self:center;line-height:1.25} .cifra{--t:5.25rem;line-height:.95} .dardos{grid-template-columns:repeat(3,1fr) minmax(60px,auto);margin:var(--ds-espacio-1) 0 0 var(--ds-espacio-3)} .dardo{min-height:48px;font-size:1.375rem} .dardo small{font:var(--md-sys-typescale-label-medium)}
   .todos li{flex-basis:112px;grid-template-areas:"ava nom nom" "cifra cifra dif";padding-block:var(--ds-espacio-1)} .todos .ava{--tam:20px} .todos .pista{display:none} .todos b{font-size:1.375rem;line-height:1.2}
   .modos{margin-top:var(--ds-espacio-1)} .lectura{min-height:26px;font:var(--md-sys-typescale-title-medium)} .acciones{padding-block:var(--ds-espacio-1) var(--ds-espacio-2)} .acciones .ds-boton{min-height:52px} .teclas .ds-boton{font-size:1.375rem}
-  #app[data-modo=numeros] .todos{display:none} .numeros{gap:var(--ds-espacio-1);padding-bottom:0}
+  .numeros{gap:var(--ds-espacio-1);padding-bottom:0}
   .podio{height:210px} .podio .ava{--tam:144px} .podio:has(.ava~.ava) .ava{--tam:116px} .ganador{padding-block:var(--ds-espacio-4)} .ganador h1{font-size:2.25rem} .pie{padding-block:var(--ds-espacio-2) var(--ds-espacio-3)}
 }
-@media (max-height:700px) and (orientation:portrait){.juego{min-height:104px;padding:48px var(--ds-espacio-3) var(--ds-espacio-2)} .juego .arte{width:84px;height:84px} .juego .marca{left:var(--ds-espacio-2);top:var(--ds-espacio-2);width:26px;height:26px;--ds-c-icono:18px} .juego>span{font:var(--md-sys-typescale-body-small)} .gente li{min-height:56px} .asa{width:28px} .perfil{gap:6px} .retrato .ava{--tam:38px} #app .gente li .ds-boton{width:34px} .podio{height:170px} .podio .ava{--tam:116px}}
+@media (max-height:700px) and (orientation:portrait){/* sin sitio para el marcador: fuera en todos los modos, para que nada salte al cambiar; tocar el nombre lo enseña */ .lado .todos{display:none} .juego{min-height:104px;padding:48px var(--ds-espacio-3) var(--ds-espacio-2)} .juego .arte{width:84px;height:84px} .juego .marca{left:var(--ds-espacio-2);top:var(--ds-espacio-2);width:26px;height:26px;--ds-c-icono:18px} .juego>span{font:var(--md-sys-typescale-body-small)} .gente li{min-height:56px} .asa{width:28px} .perfil{gap:6px} .retrato .ava{--tam:38px} #app .gente li .ds-boton{width:34px} .podio{height:170px} .podio .ava{--tam:116px}}
 /* ── tableta vertical ── */
 @media (min-width:600px) and (orientation:portrait){#app{max-width:none;max-height:none} .turno{grid-template-columns:1fr 1fr} .cifra{--t:11.5rem} .gente .jugadores{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* ── horizontal: marcador a la izquierda, escenario a la derecha hasta el borde ── */
