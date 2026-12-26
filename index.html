@@ -1018,7 +1018,7 @@ dialog .jugadores{list-style:none;margin:var(--ds-espacio-3) 0 0;padding:0} dial
 /* ── cámara ── */
 .visor{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:var(--fondo);color:var(--luz)} .visor::backdrop{background:none} .visor[open],.visor--sale{display:flex;flex-direction:column} .visor--sale{z-index:30;pointer-events:none}
 .visor__imagen{position:relative;flex:1;min-height:0;order:2} .visor__imagen>*{position:absolute;inset:0;width:100%;height:100%} .visor video{object-fit:cover} .visor canvas{object-fit:contain} .contorno{fill:none;stroke:var(--foco);stroke-width:3}
-.visor__imagen canvas.entera{object-fit:cover} .visor .toca[data-marca]{cursor:pointer} .toca .punta{fill:var(--foco);stroke:var(--diana-negro)} .toca circle{fill:color-mix(in oklch,var(--diana-negro) 75%,transparent);stroke:var(--luz);stroke-width:4} .toca text{fill:var(--luz);font:600 30px var(--ds-fuente);text-anchor:middle;dominant-baseline:central} .toca[aria-checked=true] circle{fill:var(--foco)} .toca[aria-checked=true] text{fill:var(--diana-negro)} .toca:focus-visible{outline:none} .toca:focus-visible circle{stroke-width:9}
+.visor__imagen canvas.entera{object-fit:cover} .visor .toca:is([data-marca],[data-leida]){cursor:pointer} .toca .punta{fill:var(--foco);stroke:var(--diana-negro)} .toca circle{fill:color-mix(in oklch,var(--diana-negro) 75%,transparent);stroke:var(--luz);stroke-width:4} .toca text{fill:var(--luz);font:600 30px var(--ds-fuente);text-anchor:middle;dominant-baseline:central} .toca[aria-checked=true] circle{fill:var(--foco)} .toca[aria-checked=true] text{fill:var(--diana-negro)} .toca:focus-visible{outline:none} .toca:focus-visible circle{stroke-width:9}
 .visor__arriba{order:1;display:flex;align-items:center;gap:var(--ds-espacio-2);padding:calc(var(--ds-espacio-2) + env(safe-area-inset-top)) var(--ds-espacio-3) var(--ds-espacio-2)} .visor__arriba .ds-boton{color:var(--luz);flex:none}
 .tiran{display:flex;gap:var(--ds-espacio-2);overflow-x:auto;scrollbar-width:none} .tiran button{display:flex;align-items:center;gap:var(--ds-espacio-2);min-height:52px;padding:0 var(--ds-espacio-4) 0 var(--ds-espacio-1);border:0;border-radius:var(--md-sys-shape-corner-full);background:var(--hueco);color:var(--luz);font:var(--md-sys-typescale-title-medium);white-space:nowrap;cursor:pointer} .tiran button[aria-checked=true]{background:var(--diana-crema);color:var(--diana-negro)}
 .cual button{min-height:32px;padding:0 var(--ds-espacio-1);border:0;background:none;color:var(--luz);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer} .guia{stroke:var(--luz);stroke-width:4} .punta{fill:var(--luz)} .visor__imagen :is(video,canvas){filter:brightness(var(--claro,1));transition:filter .4s} .visor__abajo{order:3;display:grid;gap:var(--ds-espacio-2);justify-items:center;text-align:center;padding:var(--ds-espacio-3) var(--ds-espacio-4) calc(var(--ds-espacio-4) + env(safe-area-inset-bottom))} .visor__abajo p{margin:0;min-height:28px;font:var(--md-sys-typescale-title-large)} .visor__abajo small{font:var(--md-sys-typescale-body-small);color:var(--diana-tenue)}
@@ -1851,7 +1851,7 @@ const Puntas=crearPuntas();
 /* Leer los dardos con la cámara, sin enviar nada: el celular endereza la diana (lector.js) y un modelo propio busca las
    puntas (puntas.js). Solo en la versión que se usa, no en la maqueta. */
 /* abarca el tablero entero, números incluidos: un dardo que falla también se ve */
-const LADO=1090,RAD=403,VISTA=320,HAY=.55,MINIMO=200,TOMAS=3,LUZ=.44,EV=1;/* luz media de la diana en las fotos que se leen bien, y cuánto más alta empieza la cámara */
+const LADO=1090,RAD=403,VISTA=320,HAY=.55,MINIMO=200,TOMAS=3,LUZ=.44,EV=.3;/* luz media de la diana en las fotos que se leen bien, y cuánto más alta empieza la cámara */
 let evInicio=EV,ultimaLectura="";const seg1=ms=>(ms/1000).toFixed(1).replace(".",",")+" s";
 
 /* el motor y el modelo se bajan la primera vez que se abre la cámara y quedan guardados (sw.js). El archivo suelto los toma de la página publicada */
@@ -1921,12 +1921,12 @@ function abrirCamara(){
   /* contorno del doble sobre la imagen en vivo */
   const contorno=()=>{if(!H){svg.toggleAttribute("hidden",true);return}const w=VISTA,h=VISTA*vid.videoHeight/vid.videoWidth;svg.toggleAttribute("hidden",false);svg.setAttribute("viewBox",`0 0 ${w} ${h}`);svg.setAttribute("preserveAspectRatio","xMidYMid slice");const pts=Array.from({length:60},(_,i)=>Lector.lleva(H,Math.cos(i*Math.PI/30),Math.sin(i*Math.PI/30)).map(v=>v.toFixed(1)).join(",")).join(" ");svg.innerHTML=`<polygon points="${pts}" class="contorno"/>`};
   const avance=v=>{bar.hidden=!v;bar.value=v};
-  function empieza(){porApuntar=foto=null;ocupado=false;perdida=0;leidos=[];elegidos=[];tomas=[];H=null;can.hidden=true;svg.toggleAttribute("hidden",true);avance(0);
+  function empieza(){aMano=false;porApuntar=foto=null;ocupado=false;perdida=0;leidos=[];elegidos=[];tomas=[];H=null;can.hidden=true;svg.toggleAttribute("hidden",true);avance(0);
     if(flujo){di("Apunta a la diana entera",MANO);vid.hidden=false;vid.play().catch(()=>{});mira()}else sinCamara()}
   const espera=ms=>new Promise(r=>setTimeout(r,ms)),ajusta=c=>flujo.getVideoTracks()[0].applyConstraints({advanced:[c]});
   /* luz dentro de la diana (o en el centro, si aún no se encuentra) y cuántos pasos de cámara le faltan */
   const falta=({data,width:w,height:h},M)=>{let s=0,n=0;for(let a=-9;a<10;a++)for(let b=-9;b<10;b++){if(a*a+b*b>81)continue;const[x,y]=M?Lector.lleva(M,a/9,b/9):[w/2+a/9*w*.3,h/2+b/9*w*.3];if(x<0||y<0||x>=w-1||y>=h-1)continue;const k=(Math.round(y)*w+Math.round(x))*4;s+=(data[k]*.3+data[k+1]*.59+data[k+2]*.11)/255;n++}return 2.2*Math.log2(LUZ/Math.max(s/Math.max(n,1),.02))};
-  /* Con contraluz el celular mide el cielo y la diana sale negra: al abrir se le pide medir en el centro y salir un poco alta (hasta un paso de más se lee igual; oscura, no). Después casi no se toca: solo si sigue oscura, o muy quemada, cuando la luz ya se quedó quieta. Donde no se puede (iPhone) solo se aclara lo que se ve. Dice si ya se puede tomar la imagen */
+  /* Con contraluz el celular mide el cielo y la diana sale negra: al abrir se le pide medir en el centro y salir un poco alta (un poco de más se lee igual; oscura, no). Después casi no se toca: solo si sigue oscura, o quemada (más de un paso), cuando la luz ya se quedó quieta. Donde no se puede (iPhone) solo se aclara lo que se ve. Dice si ya se puede tomar la imagen */
   let luz=null;const deCamara=()=>flujo.getVideoTracks()[0].getCapabilities?.()??{};
   function abreLuz(){const c=deCamara(),e=c.exposureCompensation,k={};luz={desde:performance.now(),antes:null,pasos:0,ev:0,puede:e?.max>e?.min};
     if(navigator.mediaDevices.getSupportedConstraints?.().pointsOfInterest)k.pointsOfInterest=[{x:.5,y:.5}];if(c.exposureMode?.includes("continuous"))k.exposureMode="continuous";if(luz.puede)k.exposureCompensation=luz.ev=Math.min(e.max,evInicio);
@@ -1934,9 +1934,9 @@ function abrirCamara(){
   function luzLista(img,M){const f=falta(img,M),ya=performance.now(),quieta=luz.antes!==null&&Math.abs(f-luz.antes)<.25;
     if(!luz.puede)d.style.setProperty("--claro",Math.min(2.2,Math.max(1,2**((f-.5)/2.2))).toFixed(2));
     if(ya<luz.desde)return false;luz.antes=f;if(!quieta&&ya-luz.desde<1500)return false;
-    if(luz.puede&&luz.pasos<2&&(f>.6||f<-1.6)){const e=deCamara().exposureCompensation,v=Math.min(e.max,Math.max(e.min,luz.ev+f+.8));if(Math.abs(v-luz.ev)>.2){luz.ev=v;luz.pasos++;luz.desde=ya+250;luz.antes=null;ajusta({exposureCompensation:v}).catch(()=>{});return false}}
+    if(luz.puede&&luz.pasos<2&&(f>.6||f<-1)){const e=deCamara().exposureCompensation,v=Math.min(e.max,Math.max(e.min,luz.ev+f+.5));if(Math.abs(v-luz.ev)>.2){luz.ev=v;luz.pasos++;luz.desde=ya+250;luz.antes=null;ajusta({exposureCompensation:v}).catch(()=>{});return false}}
     /* el siguiente turno empieza donde este terminó bien */
-    if(M&&luz.puede)evInicio=Math.max(EV,Math.min(3,luz.ev));return true}
+    if(M&&luz.puede)evInicio=Math.max(-1,Math.min(3,luz.ev));return true}
   /* en cuanto se ve la diana y la luz está quieta se toman hasta ocho imágenes en un segundo, se guardan las más nítidas y se leen después, con el celular ya abajo */
   async function mira(){try{abreLuz();while(vivo&&!ocupado){const w=vid.videoWidth,h=vid.videoHeight;if(!w){await espera(100);continue}
       const chica=lienzo(vid,w,h,VISTA);let r=await enHilo("busca",chica,H??undefined);if(H&&r.parecido<=HAY)r=await enHilo("busca",chica);if(!vivo||ocupado)return;const hay=r.parecido>HAY;H=hay?r.H:null;contorno();
@@ -1957,21 +1957,28 @@ function abrirCamara(){
   const pon=(img,c)=>{can.width=img.width;can.height=img.height;can.getContext("2d").putImageData(img,0,0);can.classList.toggle("entera",c);can.hidden=false;vid.hidden=true;svg.setAttribute("viewBox",`0 0 ${img.width} ${img.height}`);svg.setAttribute("preserveAspectRatio",c?"xMidYMid slice":"xMidYMid meet")};
   const aro=()=>{svg.toggleAttribute("hidden",false);svg.innerHTML=`<polygon class="contorno" style="stroke-width:${4*foto.w/VISTA}" points="${Array.from({length:60},(_,i)=>Lector.lleva(foto.H,Math.cos(i*Math.PI/30),Math.sin(i*Math.PI/30)).map(v=>v.toFixed(1)).join(",")).join(" ")}"/>`};
   function congela(g,M){foto={H:M,w:g.width,h:g.height};pon(g,true);aro();suelta();flujo=null}
-  /* un momento para ver en la foto qué se leyó, y a la partida. Si faltan dardos no se cierra sola: puede que uno se escapara */
-  async function muestra(l){if(fondo)return apunta(l);const f=foto??{w:LADO,h:LADO},k=f.w/LADO,en=separa(l,foto?d=>Lector.lleva(foto.H,d.x,d.y):undefined,f.w,f.h,k,85*k);
-    svg.toggleAttribute("hidden",false);svg.innerHTML=l.map((x,i)=>`<g class="toca"><line class="guia" x1="${en[i].px}" y1="${en[i].py}" x2="${en[i].x}" y2="${en[i].y}" stroke-width="${3*k}"/><circle class="punta" cx="${en[i].px}" cy="${en[i].py}" r="${8*k}"/><circle cx="${en[i].x}" cy="${en[i].y}" r="${42*k}"/><text x="${en[i].x}" y="${en[i].y}" style="font-size:${30*k}px">${corto(x)}</text></g>`).join("");
-    porApuntar=l;di(["","Leí 1 dardo. Los otros dos cuentan como fallo","Leí 2 dardos. El otro cuenta como fallo","Leí 3 dardos"][l.length],B("ya","Ver la partida","ds-boton--principal")+B("otra","Leer otra vez"));if(l.length<3)return;await espera(2500);if(vivo&&!sale&&porApuntar===l)apunta(l)}
+  /* un momento para ver en la foto qué se leyó, y a la partida. Si faltan dardos no se cierra sola: se toca en la foto el que se escapó, o se dice que fue fallo. Tocar una marca la quita */
+  async function muestra(l){if(fondo)return apunta(l);leidos=porApuntar=l;const f=foto??{w:LADO,h:LADO},k=f.w/LADO,en=separa(l,foto?d=>Lector.lleva(foto.H,d.x,d.y):undefined,f.w,f.h,k,85*k);
+    svg.toggleAttribute("hidden",false);svg.innerHTML=l.map((x,i)=>`<g class="toca" data-leida="${i}" role="button" aria-label="Quitar ${largo(x)}"><line class="guia" x1="${en[i].px}" y1="${en[i].py}" x2="${en[i].x}" y2="${en[i].y}" stroke-width="${3*k}"/><circle class="punta" cx="${en[i].px}" cy="${en[i].py}" r="${8*k}"/><circle cx="${en[i].x}" cy="${en[i].y}" r="${42*k}"/><text x="${en[i].x}" y="${en[i].y}" style="font-size:${30*k}px">${corto(x)}</text></g>`).join("");
+    di(["No veo dardos. Tócalos en la foto","Leí 1 dardo. Toca en la foto los que faltan","Leí 2 dardos. Toca en la foto el que falta","Leí 3 dardos"][l.length],B("ya",["Los tres fuera","Los otros fueron fallo","El otro fue fallo","Ver la partida"][l.length],"ds-boton--principal")+B("otra","Leer otra vez"));
+    if(l.length<3||aMano)return;await espera(2500);if(vivo&&!sale&&porApuntar===l)apunta(l)}
+  let aMano=false;
+  function tocaFoto(e){aMano=true;const g=e.target.closest("[data-leida]");if(g)return muestra(porApuntar.filter((_,i)=>i!==+g.dataset.leida));if(porApuntar.length>2)return;
+    const t=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());let x=(t.x-LADO/2)/RAD,y=(t.y-LADO/2)/RAD;
+    /* del punto de la foto al del tablero: lo contrario de Lector.lleva */
+    if(foto){const[a,b,c,m,n,o,u,v]=foto.H,A=a-u*t.x,E=b-v*t.x,C=m-u*t.y,F=n-v*t.y,P=t.x-c,Q=t.y-o,D=A*F-E*C;x=(P*F-E*Q)/D;y=(A*Q-P*C)/D}
+    p.vistos.push({x,y});muestra([...porApuntar,aDardos([{x,y,c:1}])[0]??{n:0,m:1,x,y,c:1}])}
   function termina(){ocupado=true;avance(0);
     const todos=aDardos(Puntas.lee(tomas.map(t=>t.puntas)));
     p.vistos=todos.map(({x,y})=>({x,y}));leidos=deTres(soloNuevos(todos,p.clavados??[]));if(leidos.length&&leidos.length<=3){if(!foto)pon(tomas[0].recta,false);return muestra(leidos)}
+    if(!todos.length){vuelve();if(!foto)pon(tomas[0].recta,false);return muestra([])}
     foto=null;pon(tomas[0].recta,false);svg.toggleAttribute("hidden",true);if(leidos.length)return escoge();
     /* están donde estaban los del turno anterior: puede que no los hayan sacado, o que sí sean estos */
-    if(todos.length){leidos=deTres(todos);vuelve();return di(todos.length===1?"Este dardo ya está contado":"Estos dardos ya están contados",B("cuenta","Contarlos igual","ds-boton--principal")+B("otra","Leer otra vez")+B("nada","Los tres fuera")+MANO)}
-    falla("No veo dardos en la diana",B("nada","Los tres fuera"))}
+    leidos=deTres(todos);vuelve();di(todos.length===1?"Este dardo ya está contado":"Estos dardos ya están contados",B("cuenta","Contarlos igual","ds-boton--principal")+B("otra","Leer otra vez")+B("nada","Los tres fuera")+MANO)}
   const apuntaOescoge=()=>leidos.length<=3?apunta(leidos):escoge();
   async function deFoto(f,w,h){if(ocupado)return;ocupado=true;di("Leyendo la foto…",MANO);try{const r=await leeFoto(f,w,h);if(!vivo)return;if(r.mal)return falla(r.mal);tomas=[r];termina()}catch{if(vivo)falla("No pude leer la foto")}}
   const sinCamara=()=>di("Sin cámara en vivo. Sube una foto de los dardos",B("foto","Subir una foto","ds-boton--principal")+MANO);
-  function falla(t,mas=""){vuelve();di(t,B("otra","Leer otra vez","ds-boton--principal")+mas+MANO)}
+  function falla(t){vuelve();di(t,B("otra","Leer otra vez","ds-boton--principal")+MANO)}
   /* más de tres dardos nuevos: hay que decir cuáles son */
   function escoge(){vuelve();elegidos=[];pintaMarcas()}
   function pintaMarcas(){svg.toggleAttribute("hidden",false);svg.setAttribute("viewBox",`0 0 ${LADO} ${LADO}`);svg.setAttribute("preserveAspectRatio","xMidYMid meet");const en=separa(leidos);svg.innerHTML=en.map(o=>`<line class="guia" x1="${o.px}" y1="${o.py}" x2="${o.x}" y2="${o.y}"/><circle class="punta" cx="${o.px}" cy="${o.py}" r="7"/>`).join("")+leidos.map((x,i)=>`<g class="toca" data-marca="${i}" role="checkbox" tabindex="0" aria-checked="${elegidos.includes(i)}" aria-label="Dardo ${largo(x)}"><circle cx="${en[i].x}" cy="${en[i].y}" r="42"/><text x="${en[i].x}" y="${en[i].y}">${corto(x)}</text></g>`).join("");
@@ -1981,7 +1988,7 @@ function abrirCamara(){
     /* los que no están en la diana son fallos; si ya ganó, los que quedaban no se tiraron */
     const faltan=calc().gana?0:3-p.d.length;for(let i=0;i<faltan;i++)p.d.push({n:0,m:1});if(faltan)setTimeout(()=>ds.avisar(faltan===1?"Vi 2 dardos: el otro cuenta como fallo":faltan===2?"Vi 1 dardo: los otros dos cuentan como fallo":"Tres fallos"),0);
     est.sel=p.d.findIndex(x=>x.duda);navigator.vibrate?.([30,60,30]);cierra();pintar();/* con dudas no se celebra: puede estar mal leído */const b=est.sel<0&&(p.d.find(x=>cualGolpe(x)==="centro")??p.d.find(cualGolpe));if(b)golpe(b)}
-  d.addEventListener("click",e=>{const b=e.target.closest("button,[data-marca]");if(!b)return;const t=b.dataset;
+  d.addEventListener("click",e=>{if(porApuntar&&e.target.closest(".visor__imagen"))return tocaFoto(e);const b=e.target.closest("button,[data-marca]");if(!b)return;const t=b.dataset;
     if(t.quien){quien=+t.quien;d.querySelectorAll("[data-quien]").forEach((x,i)=>x.setAttribute("aria-checked",i===quien));if(leidos.length>3)escoge()}
     else if(t.marca){const i=+t.marca;elegidos=elegidos.includes(i)?elegidos.filter(x=>x!==i):elegidos.length<3?[...elegidos,i]:elegidos;pintaMarcas()}
     else if(t.v==="nada")apunta([]);else if(t.v==="cuenta")apuntaOescoge();else if(t.v==="vale")apunta(elegidos.map(i=>leidos[i]));else if(t.v==="cerrar"||t.v==="mano")cierra();else if(t.v==="foto")fich.click();else if(t.v==="ya")porApuntar?apunta(porApuntar):esconde();else if(t.v==="otra")flujo?empieza():enciendeCamara();else if(t.v==="cambia")cambia();else if(t.v==="baja")prepara()});
