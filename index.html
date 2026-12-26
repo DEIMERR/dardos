@@ -1817,109 +1817,88 @@ function endereza(img,H,lado,radio){const o=new ImageData(lado,lado),{width:w,he
 function vecinas(x,y,mm=4){const v=[zona(x,y)];for(let i=0;i<12;i++){const a=i*Math.PI/6,z=zona(x+mm/170*Math.cos(a),y+mm/170*Math.sin(a));if(!v.some(o=>o.n===z.n&&o.m===z.m))v.push(z)}return v}
 return{zona,vecinas,encuentra,endereza,lleva,MM}}
 const Lector=crearLector();
-/* Lectura sin IA. Se compara la diana enderezada con una foto de la misma diana vacía; de cada mancha sale el eje del dardo y su punta.
-   Con varios ángulos, la punta clavada no se mueve y el resto del dardo sí: los ejes se cruzan en la punta. */
-function crearVista(){const N=545,R=201.5,C=N/2;
-const caja=(o,r)=>{const w=N,h=N,t=new Float32Array(w*h),f=new Float32Array(w*h),k=2*r+1;for(let y=0;y<h;y++){let s=0;for(let x=-r;x<=r;x++)s+=o[y*w+Math.min(w-1,Math.max(0,x))];for(let x=0;x<w;x++){t[y*w+x]=s/k;s+=o[y*w+Math.min(w-1,x+r+1)]-o[y*w+Math.max(0,x-r)]}}for(let x=0;x<w;x++){let s=0;for(let y=-r;y<=r;y++)s+=t[Math.min(h-1,Math.max(0,y))*w+x];for(let y=0;y<h;y++){f[y*w+x]=s/k;s+=t[Math.min(h-1,y+r+1)*w+x]-t[Math.max(0,y-r)*w+x]}}return f};
-/* canales a media resolución: 1 px = 0,84 mm */
-function prepara(img){const w=img.width,d=img.data,o=[0,1,2].map(()=>new Float32Array(N*N)),v=new Float32Array(N*N);for(let y=0;y<N;y++)for(let x=0;x<N;x++){for(let c=0;c<3;c++){let s=0;for(const[a,b]of[[0,0],[1,0],[0,1],[1,1]])s+=d[((y*2+b)*w+x*2+a)*4+c];o[c][y*N+x]=s/4}v[y*N+x]=d[((y*2+1)*w+x*2+1)*4+3]?1:0}
-  /* junto al borde de la foto no hay con qué comparar */const f=caja(v,9);return{o,ok:f.map(x=>x>.995?1:0)}}
-/* la cámara cambia sola exposición y contraste: se busca la recta que lleva una imagen a la otra, sin contar lo que no encaja (los dardos) */
-function tono(a,v){const o=a.o.map((A,c)=>{const V=v.o[c],x=caja(A,2),y=caja(V,2);let g=1,b=0;for(let k=0;k<5;k++){let n=0,sx=0,sy=0,xx=0,xy=0;const lim=k?70-k*10:1e9;for(let j=20;j<N-20;j+=3)for(let u=20;u<N-20;u+=3){const i=j*N+u;if(!a.ok[i]||!v.ok[i]||Math.hypot(u-C,j-C)>R*1.05||Math.abs(g*x[i]+b-y[i])>lim)continue;n++;sx+=x[i];sy+=y[i];xx+=x[i]*x[i];xy+=x[i]*y[i]}const D=n*xx-sx*sx;if(n<500||D<1)break;g=Math.min(4,Math.max(.25,(n*xy-sx*sy)/D));b=(sy-g*sx)/n}return A.map(q=>Math.max(0,g*q+b))});return{o,ok:a.ok}}
-/* luz igualada por zonas y 2 px de holgura para los alambres */
-function resta(a,v){a=tono(a,v);const G=[0,1,2].map(c=>{const A=caja(a.o[c],40),V=caja(v.o[c],40);return A.map((x,i)=>Math.min(3,Math.max(.4,(V[i]+12)/(x+12))))}),D=new Float32Array(N*N);for(let y=3;y<N-3;y++)for(let x=3;x<N-3;x++){const i=y*N+x;if(Math.hypot(x-C,y-C)>262||!a.ok[i]||!v.ok[i])continue;let m=1e9;const p=a.o[0][i]*G[0][i],q=a.o[1][i]*G[1][i],r=a.o[2][i]*G[2][i];for(let b=-2;b<=2;b++)for(let u=-2;u<=2;u++){const j=i+b*N+u,e=Math.abs(p-v.o[0][j])+Math.abs(q-v.o[1][j])+Math.abs(r-v.o[2][j]);if(e<m)m=e}D[i]=m}return D}
-function manchas(M){const id=new Uint8Array(N*N),L=[];for(let i=0;i<N*N;i++)if(M[i]&&!id[i]){const p=[i];id[i]=1;for(let k=0;k<p.length;k++)for(const q of[1,-1,N,-N,N+1,N-1,1-N,-N-1]){const z=p[k]+q;if(z>=0&&z<N*N&&M[z]&&!id[z]){id[z]=1;p.push(z)}}L.push(p)}return L}
-function dardos(img,vacia){const D=resta(prepara(img),vacia),S=caja(D,1),M=S.map(x=>x>60?1:0),
-  /* un alambre mal alineado deja rayas de 1-3 px; un dardo tiene grosor */den=caja(M,3),g=caja(M,5),out=[];
-  const forma=q=>{let mx=0,my=0,xx=0,yy=0,xy=0;for(const i of q){mx+=i%N;my+=i/N|0}mx/=q.length;my/=q.length;for(const i of q){const u=i%N-mx,v=(i/N|0)-my;xx+=u*u;yy+=v*v;xy+=u*v}const m=(xx+yy)/2,e=Math.hypot((xx-yy)/2,xy),t=.5*Math.atan2(2*xy,xx-yy);return{q,mx,my,xx,yy,xy,ux:Math.cos(t),uy:Math.sin(t),fino:Math.sqrt((m+e)/Math.max(m-e,1)),nn:q.reduce((n,i)=>n+(den[i]>.62),0)}};
-  const alcance=(f,x,y)=>{let m=0;for(const i of f.q)m=Math.max(m,(i%N-f.mx)*x+((i/N|0)-f.my)*y);return m};
-  let F=manchas(g.map(x=>x>.1?1:0)).map(p=>p.filter(i=>M[i])).filter(q=>q.length>=40).map(forma).filter(f=>f.nn>=6);
-  /* donde el fondo es del color del dardo, su mancha se parte: se unen los trozos finos que apuntan a otro cercano */
-  for(let sigue=true;sigue;){sigue=false;let b=null;for(let i=0;i<F.length;i++)for(let k=0;k<F.length;k++){const f=F[i],o=F[k];if(i===k||f.fino<2.4||f.q.length>1200)continue;const dx=o.mx-f.mx,dy=o.my-f.my,l=Math.hypot(dx,dy),x=dx/l,y=dy/l;if(Math.abs(x*f.ux+y*f.uy)<.95)continue;const h=l-alcance(f,x,y)-alcance(o,-x,-y);if(h<34&&(!b||h<b.h))b={h,i,k}}
-    if(b){const u=forma([...F[b.i].q,...F[b.k].q]);F=F.filter((_,i)=>i!==b.i&&i!==b.k);F.push(u);sigue=true}}
-  for(const{q,mx,my,xx,yy,xy,nn}of F){if(q.length<150||nn<25)continue;
-    const t=.5*Math.atan2(2*xy,xx-yy),ux=Math.cos(t),uy=Math.sin(t),P=q.map(i=>[(i%N-mx)*ux+((i/N|0)-my)*uy,-(i%N-mx)*uy+((i/N|0)-my)*ux]);let lo=1e9,hi=-1e9;for(const[s]of P){lo=Math.min(lo,s);hi=Math.max(hi,s)}const largo=hi-lo;if(largo<38)continue;
-    /* la pluma es el extremo ancho; la punta, el estrecho. El eje se afina con la mitad estrecha: caña y barril */
-    const an=(a,b)=>P.reduce((n,[s])=>n+(s>=a&&s<=b),0)/(b-a),a1=an(lo,lo+largo*.35),a2=an(hi-largo*.35,hi),sg=a1<a2?-1:1,pun=sg<0?lo:hi;if(Math.max(a1,a2)<7)continue;
-    const Q=P.filter(([s])=>sg<0?s<lo+largo*.45:s>hi-largo*.45),ms=Q.reduce((x,[s])=>x+s,0)/Q.length,mw=Q.reduce((x,[,w])=>x+w,0)/Q.length;let ss=0,sw=0;for(const[s,w]of Q){ss+=(s-ms)**2;sw+=(s-ms)*(w-mw)}
-    const m=Math.max(-.6,Math.min(.6,sw/Math.max(ss,1))),w0=mw+m*(pun-ms),h=Math.hypot(1,m);out.push({x:(mx+pun*ux-w0*uy-C+.5)/R,y:(my+pun*uy+w0*ux-C+.5)/R,dx:(ux-m*uy)*sg/h,dy:(uy+m*ux)*sg/h,px:q.length})}
-  return out.sort((a,b)=>b.px-a.px).slice(0,8)}
-/* une lo visto desde cada ángulo. vistas: [[{x,y,dx,dy}]] */
-function une(vistas){const G=[];vistas.forEach((L,f)=>{for(const d of L){let b=null,m=.17;for(const g of G){if(g.some(o=>o.f===f))continue;const e=Math.min(...g.map(o=>Math.hypot(o.x-d.x,o.y-d.y)));if(e<m){m=e;b=g}}const o={...d,f};b?b.push(o):G.push([o])}});
-  const med=a=>{const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]};
-  return G.filter(g=>g.length>=Math.max(1,Math.ceil(vistas.length*.45))).map(g=>{let x=med(g.map(o=>o.x)),y=med(g.map(o=>o.y)),cruce=false;
-    let ab=0;for(const a of g)for(const b of g)ab=Math.max(ab,Math.abs(a.dx*b.dy-a.dy*b.dx));
-    if(ab>.17){/* mínimos cuadrados: el punto más cercano a todos los ejes; se repite quitando peso al que se aparta */let X=x,Y=y;for(let k=0;k<6;k++){let a=0,b=0,c=0,u=0,v=0;for(const o of g){const nx=-o.dy,ny=o.dx,r=nx*o.x+ny*o.y,e=nx*X+ny*Y-r,w=1/(1+(e/.02)**2);a+=w*nx*nx;b+=w*nx*ny;c+=w*ny*ny;u+=w*nx*r;v+=w*ny*r}const D=a*c-b*b;if(D<1e-6)break;X=(c*u-b*v)/D;Y=(a*v-b*u)/D}if(Math.hypot(X-x,Y-y)<.22){x=X;y=Y;cruce=true}}
-    return{x,y,n:g.length,cruce,px:med(g.map(o=>o.px??0))}}).sort((a,b)=>b.n-a.n||b.px-a.px)}
-return{prepara,dardos,une,N}}
-/* Leer los dardos con la cámara, sin IA y sin enviar nada: el móvil endereza la diana (lector.js), la compara con
-   la misma diana vacía y cruza lo que ve desde varios ángulos (vista.js). Solo en la versión que se usa, no en la maqueta. */
+/* Busca las puntas de los dardos con el modelo propio (entrenar/), entrenado solo con imágenes hechas en Blender.
+   Entra la diana enderezada y sale un mapa con un pico en cada punta. Todo pasa en el celular: no se envía nada. */
+function crearPuntas(){const L=640,M=320,R=L*403/1090;
+/* de la imagen enderezada a la entrada del modelo: se reduce promediando, para no perder las puntas finas */
+function prepara({width:w,data:d}){const k=w/L,t=new Float32Array(3*L*w),o=new Float32Array(3*L*L),peso=Array.from({length:L},(_,i)=>{const a=i*k,b=a+k,l=[];for(let j=a|0;j<b&&j<w;j++)l.push([j,(Math.min(b,j+1)-Math.max(a,j))/k]);return l});
+  for(let y=0;y<w;y++)for(let x=0;x<L;x++)for(const[j,p]of peso[x]){const i=(y*w+j)*4;if(d[i+3])for(let c=0;c<3;c++)t[(c*w+y)*L+x]+=d[i+c]*p/255}
+  for(let c=0;c<3;c++)for(let y=0;y<L;y++)for(const[j,p]of peso[y])for(let x=0;x<L;x++)o[(c*L+y)*L+x]+=t[(c*w+j)*L+x]*p;return o}
+/* picos del mapa, en unidades de tablero (radio del doble = 1) y con lo segura que está */
+function picos(m,u=.12){const o=[];for(let y=0;y<M;y++)for(let x=0;x<M;x++){const v=m[y*M+x];if(!(v>u))continue;let alto=true;for(let b=Math.max(0,y-4);alto&&b<=Math.min(M-1,y+4);b++)for(let a=Math.max(0,x-4);a<=Math.min(M-1,x+4);a++)if(m[b*M+a]>v){alto=false;break}if(!alto)continue;
+  let s=0,X=0,Y=0;for(let b=Math.max(0,y-2);b<=Math.min(M-1,y+2);b++)for(let a=Math.max(0,x-2);a<=Math.min(M-1,x+2);a++){const q=m[b*M+a];s+=q;X+=a*q;Y+=b*q}o.push({x:((X/s+.5)*2-L/2)/R,y:((Y/s+.5)*2-L/2)/R,c:v})}return o.sort((a,b)=>b.c-a.c)}
+/* junta varias tomas: la misma punta sale en el mismo sitio. Lo que se vio en pocas tomas o con poca seguridad se descarta */
+function junta(tomas,u=.3){const G=[],med=a=>{const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]};tomas.forEach((l,f)=>{for(const p of l){let g=null,m=.035;for(const h of G){const e=Math.hypot(h[0].x-p.x,h[0].y-p.y);if(e<m&&!h.some(o=>o.f===f)){m=e;g=h}}const o={...p,f};g?g.push(o):G.push([o])}});
+  return G.map(g=>({x:med(g.map(o=>o.x)),y:med(g.map(o=>o.y)),c:g.reduce((s,o)=>s+o.c,0)/tomas.length})).filter(p=>p.c>u).sort((a,b)=>b.c-a.c)}
+return{prepara,picos,junta,L}}
+const Puntas=crearPuntas();
+/* Leer los dardos con la cámara, sin enviar nada: el celular endereza la diana (lector.js) y un modelo propio busca las
+   puntas (puntas.js). Solo en la versión que se usa, no en la maqueta. */
 /* abarca el tablero entero, números incluidos: un dardo que falla también se ve */
-const LADO=1090,RAD=403,VISTA=320,HAY=.55,MINIMO=200,ANGULOS=7,VACIAS=5;
-/* hilo aparte: buscar la diana no congela la imagen */
-const Vista=crearVista();let hilo,sinHilo=false,turnoHilo=0,vaciaLista=null;const esperaHilo={};
-/* la diana vacía se guarda en el móvil como tres canales a media resolución */
-const comoVacia=v=>v&&{o:v.map(c=>Float32Array.from(c)),ok:new Uint8Array(v[0].length).fill(1)};
-function mide(L,V,orden,img,H,vacia){if(orden==="vacia")return{ok:true};const r=L.encuentra(img,H,orden==="lejos"?.08:undefined);if(r.parecido>HAY&&(orden==="limpia"||orden==="dardos")){const recta=L.endereza(img,r.H,LADO,RAD);if(orden==="limpia")r.canales=V.prepara(recta).o.map(c=>Uint8Array.from(c));else r.dardos=V.dardos(recta,vacia);r.recta=recta}return r}
+const LADO=1090,RAD=403,VISTA=320,HAY=.55,MINIMO=200,TOMAS=4;
+/* el motor y el modelo se bajan la primera vez que se abre la cámara y quedan guardados (sw.js). El archivo suelto los toma de la página publicada */
+const LECTURA={"v":"68bbea58b7","t":[["motor.mjs",76975],["motor.wasm",14848852],["puntas.onnx",3575982]]},BASE=location.protocol==="file:"?"https://deimerr.github.io/dardos/lectura/":"lectura/";
+let bajada=null,alBajar=()=>{};
+function baja(){return bajada??=(async()=>{const total=LECTURA.t.reduce((a,[,n])=>a+n,0);let van=0;return Promise.all(LECTURA.t.map(async([f])=>{const r=await fetch(`${BASE}${f}?v=${LECTURA.v}`);if(!r.ok)throw Error(f);const l=r.body.getReader(),o=[];for(;;){const{done,value}=await l.read();if(done)break;o.push(value);van+=value.length;alBajar(van/total)}return new Blob(o).arrayBuffer()}))})().catch(e=>{bajada=null;throw e})}
+async function enciende([mjs,wasm,red]){const u=URL.createObjectURL(new Blob([mjs],{type:"text/javascript"})),ort=await import(u);ort.env.wasm.numThreads=1;ort.env.wasm.wasmBinary=wasm;const s=await ort.InferenceSession.create(new Uint8Array(red),{executionProviders:["wasm"]});return async x=>(await s.run({foto:new ort.Tensor("float32",x,[1,3,640,640])})).mapa.data}
+/* hilo aparte: ni buscar la diana ni leer congelan la imagen */
+let hilo,sinHilo=false,turnoHilo=0,red=null;const esperaHilo={};
+async function mide(L,P,red,orden,img,H){const r=L.encuentra(img,H,orden==="lejos"?.08:undefined);if(orden==="dardos"&&r.parecido>HAY){r.recta=L.endereza(img,r.H,LADO,RAD);r.puntas=P.picos(await red(P.prepara(r.recta)))}return r}
 /* si el navegador no permite hilos, se calcula aquí mismo */
-function rompeHilo(){sinHilo=true;for(const id in esperaHilo){const e=esperaHilo[id];delete esperaHilo[id];e.r(mide(Lector,Vista,...e.p,vaciaLista))}}
-function enHilo(orden,img,H){if(!hilo&&!sinHilo)try{hilo=new Worker(URL.createObjectURL(new Blob([`${crearLector};${crearVista};const HAY=${HAY},LADO=${LADO},RAD=${RAD},comoVacia=${comoVacia},Lector=crearLector(),Vista=crearVista();${mide};let vacia=null;onmessage=({data:{id,orden,img,H}})=>{try{if(orden==="vacia")vacia=comoVacia(img);postMessage({id,...mide(Lector,Vista,orden,img,H,vacia)})}catch(e){postMessage({id,parecido:0,fallo:String(e)})}}`],{type:"text/javascript"})));hilo.onerror=rompeHilo;hilo.onmessage=({data})=>{esperaHilo[data.id]?.r(data);delete esperaHilo[data.id]}}catch{sinHilo=true}
-  if(sinHilo)return Promise.resolve(mide(Lector,Vista,orden,img,H,vaciaLista));
-  return new Promise(r=>{const id=++turnoHilo;esperaHilo[id]={r,p:[orden,img,H]};hilo.postMessage({id,orden,img,H})})}
+function rompeHilo(){sinHilo=true;hilo=null;for(const id in esperaHilo){const e=esperaHilo[id];delete esperaHilo[id];enHilo(...e.p).then(e.r,e.x)}}
+async function enHilo(orden,img,H){if(!hilo&&!sinHilo)try{hilo=new Worker(URL.createObjectURL(new Blob([`${crearLector};${crearPuntas};const HAY=${HAY},LADO=${LADO},RAD=${RAD},Lector=crearLector(),Puntas=crearPuntas();${mide};${enciende};let red;onmessage=async({data:{id,orden,img,H}})=>{try{if(orden==="modelo"){red=await enciende(img);postMessage({id})}else postMessage({id,r:await mide(Lector,Puntas,red,orden,img,H)})}catch(e){postMessage({id,mal:String(e)})}}`],{type:"text/javascript"})),{type:"module"});hilo.onerror=rompeHilo;hilo.onmessage=({data:{id,r,mal}})=>{const e=esperaHilo[id];delete esperaHilo[id];mal?e?.x(Error(mal)):e?.r(r)}}catch{sinHilo=true}
+  if(sinHilo){if(orden==="modelo"){red=await enciende(img);return}if(orden==="dardos")red??=await enciende(await baja());return mide(Lector,Puntas,red,orden,img,H)}
+  return new Promise((r,x)=>{const id=++turnoHilo;esperaHilo[id]={r,x,p:[orden,img,H]};hilo.postMessage({id,orden,img,H})})}
+let lista=null;
+const preparaLectura=()=>lista??=baja().then(a=>enHilo("modelo",a)).catch(e=>{lista=null;throw e});
+/* la lectura anterior guardaba una foto de la diana vacía; ya no hace falta */
+try{indexedDB.deleteDatabase("dardos")}catch{}
 const lienzo=(f,w,h,ancho)=>{const k=document.createElement("canvas");k.width=ancho;k.height=Math.round(h*ancho/w);const x=k.getContext("2d",{willReadFrequently:true});x.drawImage(f,0,0,k.width,k.height);return x.getImageData(0,0,k.width,k.height)};
-/* cajón del navegador para la diana vacía. Si no deja guardar, vale para esta sesión */
-const cajon=(modo,f)=>new Promise(r=>{try{const a=indexedDB.open("dardos",1);a.onupgradeneeded=()=>a.result.createObjectStore("cosas");a.onerror=()=>r(null);a.onsuccess=()=>{const t=a.result.transaction("cosas",modo),q=f(t.objectStore("cosas"));t.oncomplete=()=>{r(q.result??null);a.result.close()};t.onerror=t.onabort=()=>r(null)}}catch{r(null)}});
-function ponVacia(v){vaciaLista=comoVacia(v);return enHilo("vacia",v)}
-const vaciaGuardada=cajon("readonly",s=>s.get("vacia")).then(v=>{if(Array.isArray(v)&&!vaciaLista)return ponVacia(v)});
-/* mediana de varias tomas: borra el temblor y los reflejos sueltos */
-const mediana=T=>T[0].map((_,c)=>{const n=T[0][c].length,s=new Uint8Array(n),v=new Array(T.length);for(let i=0;i<n;i++){for(let k=0;k<T.length;k++)v[k]=T[k][c][i];v.sort((a,b)=>a-b);s[i]=v[v.length>>1]}return s});
-/* Puntas → dardos. Los de fuera del doble se quitan: ya cuentan como fallo. Si no se pudieron cruzar los ángulos, se duda más */
-function aDardos(l){return l.map(({x,y,cruce})=>{const z=Lector.zona(x,y),otras=Lector.vecinas(x,y,cruce?2:5).filter(o=>o.n!==z.n||o.m!==z.m).slice(0,2).map(({n,m,z})=>({n,m,z}));return{n:z.n,m:z.m,z:z.z,x,y,duda:otras.length>0,otras}}).filter(d=>d.n||d.duda)}
+/* Puntas → dardos. Los de fuera del doble se quitan: ya cuentan como fallo. Se duda de lo que cae junto a un alambre y de lo que el modelo ve con poca seguridad */
+function aDardos(l){return l.map(({x,y,c})=>{const z=Lector.zona(x,y),otras=Lector.vecinas(x,y,3).filter(o=>o.n!==z.n||o.m!==z.m).slice(0,2).map(({n,m,z})=>({n,m,z}));return{n:z.n,m:z.m,z:z.z,x,y,duda:otras.length>0||c<.45,otras}}).filter(d=>d.n||d.duda)}
 /* Los que ya estaban clavados de turnos anteriores no se cuentan otra vez */
 function soloNuevos(l,viejos){const ya=d=>viejos.some(v=>Math.hypot(v.x-d.x,v.y-d.y)<.035),quedan=l.filter(d=>!ya(d));return l.length>3||!quedan.length?quedan:l}
+const agranda=(M,k)=>M.map((v,i)=>i<6?v*k:v);
+/* una foto suelta: desde lejos la diana es pequeña y se busca con más detalle. Listón más alto: el anillo del triple se parece a una diana pequeña */
+async function leeFoto(f,w,h){const NO={mal:"No encuentro la diana. Acércate y que se vea entera"};let ancho=Math.min(w,1600),b=await enHilo("busca",lienzo(f,w,h,VISTA));
+  if(b.parecido<HAY){b=await enHilo("lejos",lienzo(f,w,h,VISTA*2));if(!(b.parecido>=.7))return NO;b.H=agranda(b.H,.5);ancho=Math.min(w,3200)}
+  if(Math.hypot(b.H[0],b.H[3])*w/VISTA<MINIMO)return{mal:"Estás muy lejos. Acércate unos pasos y repite la foto"};
+  const r=await enHilo("dardos",lienzo(f,w,h,ancho),agranda(b.H,ancho/VISTA));return r.recta?r:NO}
 /* La cámara se abre como un círculo que crece desde su botón, y al cerrarse vuelve a él */
 function circulo(d,cierra){const b=[...document.querySelectorAll("[data-a=camara]")].find(x=>x.offsetWidth)?.getBoundingClientRect();if(!b||matchMedia("(prefers-reduced-motion:reduce)").matches)return null;
   const x=b.x+b.width/2,y=b.y+b.height/2,c=r=>({clipPath:`circle(${r}px at ${x}px ${y}px)`}),k=[c(b.height/2),c(Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)))];if(cierra)k.reverse();
   return d.animate(k,{duration:cierra?260:400,easing:"cubic-bezier(.3,0,.1,1)",fill:cierra?"forwards":"none"})}
 function abrirCamara(){
   if(listo()&&est.sel<0){siguiente();if(est.v!=="partida")return}
-  const p=est.par;let quien=p.i,flujo=null,vivo=true,H=null,ocupado=false,elegidos=[],leidos=[],tomas=[],vacia=false,perdida=0;
+  const p=est.par;let quien=p.i,flujo=null,vivo=true,H=null,ocupado=false,elegidos=[],leidos=[],tomas=[],perdida=0;
   const d=document.createElement("dialog");d.className="visor";d.setAttribute("aria-label","Leer los dardos con la cámara");
   d.innerHTML=`<div class="visor__imagen"><video playsinline muted autoplay></video><canvas width="${LADO}" height="${LADO}" hidden></canvas><svg hidden></svg></div>
   <div class="visor__arriba"><button class="ds-boton ds-boton--icono" data-v="cerrar" aria-label="Cerrar la cámara"><i data-icono="close"></i></button><div class="tiran" role="radiogroup" aria-label="¿Quién ha tirado?">${p.j.map((j,i)=>j.fuera?"":`<button role="radio" aria-checked="${i===quien}" data-quien="${i}">${ava(j)}<span>${esc(j.n)}</span></button>`).join("")}</div></div>
-  <div class="visor__abajo"><p role="status"></p><progress max="1" value="0" aria-label="Ángulos vistos" hidden></progress><small>Lectura en pruebas: revisa siempre los números. Las imágenes no salen de este dispositivo.</small><div class="visor__botones"></div><input type="file" accept="image/*" capture="environment" hidden></div>`;
+  <div class="visor__abajo"><p role="status"></p><progress max="1" value="0" aria-label="Avance" hidden></progress><small>Revisa siempre los números. Las fotos no salen de tu celular.</small><div class="visor__botones"></div><input type="file" accept="image/*" capture="environment" hidden></div>`;
   document.body.append(d);document.querySelector(".visor--sale")?.remove();/* la anterior, si aún se estaba cerrando */d.showModal();circulo(d);
   const q=s=>d.querySelector(s),vid=q("video"),can=q("canvas"),svg=q("svg"),txt=q("p"),bot=q(".visor__botones"),fich=q("input"),bar=q("progress");
   const di=(t,b)=>{if(txt.textContent!==t)txt.textContent=t;if(b!==undefined)bot.innerHTML=b};
-  const B=(v,t,c="")=>`<button class="ds-boton ${c}" data-v="${v}">${t}</button>`,MANO=B("mano","Apuntar a mano"),OTRA=B("vacia","Repetir diana vacía");
+  const B=(v,t,c="")=>`<button class="ds-boton ${c}" data-v="${v}">${t}</button>`,MANO=B("mano","Apuntar a mano");
   let sale=false;
   const cierra=()=>{if(sale)return;sale=true;vivo=false;flujo?.getTracks().forEach(t=>t.stop());if(d.open)d.close();/* se cierra ya, así se puede tocar la partida; solo queda el dibujo encogiéndose */d.classList.add("visor--sale");d.inert=true;const a=circulo(d,true);if(a)a.onfinish=()=>d.remove();else d.remove()};
   d.addEventListener("cancel",e=>{e.preventDefault();cierra()});
   /* contorno del doble sobre la imagen en vivo */
   const contorno=()=>{if(!H){svg.toggleAttribute("hidden",true);return}const w=VISTA,h=VISTA*vid.videoHeight/vid.videoWidth;svg.toggleAttribute("hidden",false);svg.setAttribute("viewBox",`0 0 ${w} ${h}`);svg.setAttribute("preserveAspectRatio","xMidYMid slice");const pts=Array.from({length:60},(_,i)=>Lector.lleva(H,Math.cos(i*Math.PI/30),Math.sin(i*Math.PI/30)).map(v=>v.toFixed(1)).join(",")).join(" ");svg.innerHTML=`<polygon points="${pts}" class="contorno"/>`};
-  const meta=()=>vacia?VACIAS:ANGULOS,avance=()=>{bar.hidden=!tomas.length;bar.value=tomas.length/meta()};
-  const escala=(M,k)=>M.map((v,i)=>i<6?v*k:v);
-  function empieza(){ocupado=false;leidos=[];elegidos=[];tomas=[];H=null;can.hidden=true;svg.toggleAttribute("hidden",true);avance();
-    di(vacia?"Primero, la diana sin dardos":"Apunta a la diana entera",(vacia?"":OTRA)+MANO);if(flujo){vid.hidden=false;mira()}else sinCamara()}
-  /* en vivo: cada toma vale si la diana se ve entera; entre toma y toma la persona se mueve y cambia el ángulo */
-  async function mira(){while(vivo&&flujo&&!ocupado){if(vid.videoWidth){const w=vid.videoWidth,h=vid.videoHeight;
-      if(!H){const r=await enHilo("busca",lienzo(vid,w,h,VISTA));if(!vivo||ocupado)return;if(r.parecido>HAY){H=r.H;perdida=0;contorno()}else if(++perdida>2)di(vacia?"Primero, apunta a la diana sin dardos":"Apunta a la diana entera")}
+  const avance=v=>{bar.hidden=!v;bar.value=v};
+  function empieza(){ocupado=false;leidos=[];elegidos=[];tomas=[];H=null;can.hidden=true;svg.toggleAttribute("hidden",true);avance(0);
+    if(flujo){di("Apunta a la diana entera",MANO);vid.hidden=false;mira()}else sinCamara()}
+  /* en vivo: cada toma vale si la diana se ve entera; entre toma y toma cambia un poco el ángulo y se tapan menos unos a otros */
+  async function mira(){while(vivo&&flujo&&!ocupado){if(vid.videoWidth)try{const w=vid.videoWidth,h=vid.videoHeight;
+      if(!H){const r=await enHilo("busca",lienzo(vid,w,h,VISTA));if(!vivo||ocupado)return;if(r.parecido>HAY){H=r.H;perdida=0;contorno()}else if(++perdida>2)di("Apunta a la diana entera")}
       if(H){if(Math.hypot(H[0],H[3])*w/VISTA<MINIMO){H=null;contorno();di("Acércate un poco");await new Promise(r=>setTimeout(r,200));continue}
-        const an=Math.min(w,1280),r=await enHilo(vacia?"limpia":"dardos",lienzo(vid,w,h,an),escala(H,an/VISTA));if(!vivo||ocupado)return;
-        if(r.parecido>HAY){H=escala(r.H,VISTA/an);tomas.push(r);contorno();avance();di(vacia?"Sin dardos. Muévete un poco…":"Muévete despacio hacia un lado…");if(tomas.length>=meta()){/* si algún dardo aún no se ha visto desde ángulos distintos, unas tomas más */if(!vacia&&tomas.length<ANGULOS*2&&Vista.une(tomas.map(t=>t.dardos)).some(o=>!o.cruce))di("Muévete un poco más hacia un lado…");else return termina()}}else{H=null;contorno()}}}
-    await new Promise(r=>setTimeout(r,vacia?150:260))}}
-  function termina(){ocupado=true;navigator.vibrate?.(40);const T=tomas,u=T[T.length-1].recta;can.getContext("2d").putImageData(u,0,0);can.hidden=false;vid.hidden=true;svg.toggleAttribute("hidden",true);bar.hidden=true;
-    if(vacia){const v=mediana(T.map(t=>t.canales));vacia=false;ponVacia(v);cajon("readwrite",s=>s.put(v,"vacia"));di("Diana guardada. Ahora, a tirar",B("otra","Ya hay dardos: leer","ds-boton--principal")+MANO);return}
-    const l=Vista.une(T.map(t=>t.dardos)),todos=aDardos(l);if(l.length>9)return falla("La luz o la diana han cambiado mucho. Repite la diana vacía",OTRA);
+        const an=Math.min(w,1280),r=await enHilo("dardos",lienzo(vid,w,h,an),agranda(H,an/VISTA));if(!vivo||ocupado)return;
+        if(r.parecido>HAY){H=agranda(r.H,VISTA/an);tomas.push(r);contorno();avance(tomas.length/TOMAS);di("Leyendo. Muévete despacio hacia un lado…");if(tomas.length>=TOMAS)return termina()}else{H=null;contorno()}}}catch{if(vivo)falla("No pude leer la imagen");return}
+    await new Promise(r=>setTimeout(r,120))}}
+  function termina(){ocupado=true;navigator.vibrate?.(40);can.getContext("2d").putImageData(tomas[tomas.length-1].recta,0,0);can.hidden=false;vid.hidden=true;svg.toggleAttribute("hidden",true);avance(0);
+    const todos=aDardos(Puntas.junta(tomas.map(t=>t.puntas)));
     p.vistos=todos.map(({x,y})=>({x,y}));leidos=soloNuevos(todos,p.clavados??[]);if(!leidos.length)return falla("No veo dardos nuevos en la diana",B("nada","Los tres fuera"));if(leidos.length<=3)return apunta(leidos);escoge()}
-  /* una foto suelta: un solo ángulo, así que se duda más */
-  async function deFoto(f,w,h){if(ocupado)return;ocupado=true;di("Enderezando la diana…",MANO);let ancho=Math.min(w,1600),b=await enHilo("busca",lienzo(f,w,h,VISTA));if(!vivo)return;
-    /* desde lejos la diana es pequeña: se busca con más detalle. Listón más alto: el anillo del triple se parece a una diana pequeña */
-    if(b.parecido<HAY){b=await enHilo("lejos",lienzo(f,w,h,VISTA*2));if(!vivo)return;b.H=b.H&&escala(b.H,.5);if(b.parecido<.7)b.parecido=0;ancho=Math.min(w,3200)}
-    if(b.parecido<HAY)return falla("No encuentro la diana. Acércate y que se vea entera");
-    if(Math.hypot(b.H[0],b.H[3])*w/VISTA<MINIMO)return falla("Estás muy lejos. Acércate unos pasos y repite la foto");
-    const r=await enHilo(vacia?"limpia":"dardos",lienzo(f,w,h,ancho),escala(b.H,ancho/VISTA));if(!vivo)return;if(!r.recta)return falla("No encuentro la diana. Acércate y que se vea entera");tomas=[r];termina()}
-  const sinCamara=()=>di(vacia?"Sin cámara en vivo. Sube una foto de la diana sin dardos":"Sin cámara en vivo. Sube una foto de los dardos",B("foto","Subir una foto","ds-boton--principal")+(vacia?"":OTRA)+MANO);
+  async function deFoto(f,w,h){if(ocupado)return;ocupado=true;di("Leyendo la foto…",MANO);try{const r=await leeFoto(f,w,h);if(!vivo)return;if(r.mal)return falla(r.mal);tomas=[r];termina()}catch{if(vivo)falla("No pude leer la foto")}}
+  const sinCamara=()=>di("Sin cámara en vivo. Sube una foto de los dardos",B("foto","Subir una foto","ds-boton--principal")+MANO);
   function falla(t,mas=""){di(t,B("otra","Leer otra vez","ds-boton--principal")+mas+MANO)}
   /* más de tres dardos nuevos: hay que decir cuáles son */
   function escoge(){elegidos=[];pintaMarcas()}
@@ -1933,10 +1912,12 @@ function abrirCamara(){
   d.addEventListener("click",e=>{const b=e.target.closest("button,[data-marca]");if(!b)return;const t=b.dataset;
     if(t.quien){quien=+t.quien;d.querySelectorAll("[data-quien]").forEach((x,i)=>x.setAttribute("aria-checked",i===quien));if(leidos.length>3)escoge()}
     else if(t.marca){const i=+t.marca;elegidos=elegidos.includes(i)?elegidos.filter(x=>x!==i):elegidos.length<3?[...elegidos,i]:elegidos;pintaMarcas()}
-    else if(t.v==="nada")apunta([]);else if(t.v==="vale")apunta(elegidos.map(i=>leidos[i]));else if(t.v==="cerrar"||t.v==="mano")cierra();else if(t.v==="foto")fich.click();else if(t.v==="vacia"){vacia=true;empieza()}else if(t.v==="otra")empieza()});
+    else if(t.v==="nada")apunta([]);else if(t.v==="vale")apunta(elegidos.map(i=>leidos[i]));else if(t.v==="cerrar"||t.v==="mano")cierra();else if(t.v==="foto")fich.click();else if(t.v==="otra")empieza();else if(t.v==="baja")prepara()});
   fich.addEventListener("change",async()=>{const f=fich.files[0];if(!f)return;fich.value="";try{const im=await createImageBitmap(f);deFoto(im,im.width,im.height)}catch{falla("No pude abrir esa foto. Prueba con otra")}});
-  (async()=>{di("Abriendo la cámara…",MANO);await vaciaGuardada;if(!vivo)return;vacia=!vaciaLista;try{flujo=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},height:{ideal:1440},resizeMode:{ideal:"none"}}});if(!vivo)return flujo.getTracks().forEach(t=>t.stop());vid.srcObject=flujo;await vid.play().catch(()=>{});empieza()}
-    catch{if(vivo)empieza()}})()}
+  /* la primera vez se baja la lectura; después abre directo */
+  async function prepara(){alBajar=v=>{if(vivo&&v<1){di("Bajando la lectura, solo esta vez…",MANO);avance(v)}};di("Preparando la lectura…",MANO);try{await preparaLectura()}catch{/* otra descarga puede seguir avisando: ya no se le hace caso */alBajar=()=>{};if(vivo){avance(0);di("Para leer con la cámara hace falta internet la primera vez",B("baja","Reintentar","ds-boton--principal")+MANO)}return}if(vivo)empieza()}
+  (async()=>{di("Abriendo la cámara…",MANO);try{flujo=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},height:{ideal:1440},resizeMode:{ideal:"none"}}});if(!vivo)return flujo.getTracks().forEach(t=>t.stop());vid.srcObject=flujo;await vid.play().catch(()=>{})}catch{}
+    if(vivo)prepara()})()}
 /* Leer con la cámara: todo se calcula en el dispositivo; no se envía ninguna imagen */
 const CAMARA=!COMPLETA;
 const $=(s,r=document)=>r.querySelector(s), app=$("#app");
